@@ -57,7 +57,7 @@
     cargaW ||
     (cargaW = new Promise((ok, mal) => {
       if (window.UTN && window.UTN.montarFigura) return ok();
-      if (document.querySelector('script[src$="/w.js"]')) {
+      if (document.querySelector('script[src*="/w.js"]')) {
         const listo = () => (window.UTN && window.UTN.montarFigura ? ok() : mal(new Error('w.js')));
         if (paginaLista) listo();
         else document.addEventListener('DOMContentLoaded', listo, { once: true });

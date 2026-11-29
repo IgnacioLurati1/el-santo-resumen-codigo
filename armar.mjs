@@ -3,6 +3,7 @@
 // covers it. It runs by itself before `npm run build`. Nothing on the main site links to it.
 // Fails if a page comes out without its noindex or closing notice, or with formula internals showing as text.
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -66,6 +67,27 @@ armarSinInternet(salida, materias);
 fs.copyFileSync(path.join(aqui, 'plantilla', 'sw.js'), path.join(salida, 'sw.js'));
 
 const todas = paginas(salida);
+
+// Each page asks for its CSS and JS with the file's hash (`_/utn.css?v=…`). GitHub Pages lets a browser keep any file
+// for 10 minutes: without this, a new page with the CSS of the last deploy came out broken until it expired. The
+// service worker looks up saved files without the query, so reading without internet is not affected.
+const versiones = new Map();
+const version = (rel) => {
+  if (!versiones.has(rel)) {
+    const f = path.join(salida, '_', rel);
+    versiones.set(rel, fs.existsSync(f) ? createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, 10) : '');
+  }
+  return versiones.get(rel);
+};
+for (const f of todas) {
+  const t = fs.readFileSync(f, 'utf8');
+  const v = t.replace(/((?:href|src)="(?:[^"?#]*\/)?_\/)([^"?#]+\.(?:css|js|mjs))"/g, (todo, antes, rel) => {
+    const h = version(rel);
+    return h ? `${antes}${rel}?v=${h}"` : todo;
+  });
+  if (v !== t) fs.writeFileSync(f, v);
+}
+
 const problemas = todas.flatMap(revisar);
 // Pages the emergency protocol and the bank depend on. Proposals may only sit in an exam page, behind the protocol.
 const obligatorias = ['banco.html', 'privacidad.html', ...materias.map((m) => path.join(m.slug, 'emergencia.html'))];

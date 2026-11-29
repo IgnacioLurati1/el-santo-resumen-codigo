@@ -15,7 +15,7 @@
   };
   const dlg = el('dialog', { className: 'dlg dlg-cuenta asistencia' });
   const AQUI = document.currentScript?.src || new URL('_/cuenta.js', location.href).href;
-  if (!document.querySelector('link[href$="asistencia.css"]')) document.head.append(el('link', { rel: 'stylesheet', href: new URL('asistencia.css', AQUI).href }));
+  if (!document.querySelector('link[href*="asistencia.css"]')) document.head.append(el('link', { rel: 'stylesheet', href: new URL('asistencia.css', AQUI).href }));
   // On ingresar.html the views go in the sheet of the page itself. Signing in there goes back to where it came from:
   // only a path of this same site.
   const fija = document.getElementById('cuHoja');
