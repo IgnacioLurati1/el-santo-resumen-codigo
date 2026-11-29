@@ -27,12 +27,13 @@ export const SECCIONES = [
   { archivo: 'agradecimientos.html', nombre: 'Agradecimientos', icono: 'gracias', discreto: true },
   { archivo: 'banco.html', nombre: 'Banco de resúmenes', icono: 'pila' },
   { archivo: 'consejos.html', nombre: 'Consejos', icono: 'foco' },
+  { archivo: 'libro.html', nombre: 'El Santo Libro', icono: 'libro' },
   { archivo: 'sysacad-lindo.html', nombre: 'Sysacad Lindo', icono: 'pieza' },
   { archivo: 'privacidad.html', nombre: 'Privacidad', icono: 'candado', discreto: true },
   { archivo: 'novedades.html', nombre: 'Notas del parche', icono: 'curita', discreto: true },
 ];
 // Pages reached from another one, outside the list of sections.
-export const APARTE = [{ archivo: 'subir.html', nombre: 'Subir un resumen', icono: 'subir' }, { archivo: 'mis-resumenes.html', nombre: 'Mis resúmenes', icono: 'carpeta' }, { archivo: 'crear.html', nombre: 'Armar un resumen', icono: 'lapiz' }];
+export const APARTE = [{ archivo: 'ingresar.html', nombre: 'Ingresar', icono: 'candado', fuera: true }, { archivo: 'subir.html', nombre: 'Subir un resumen', icono: 'subir' }, { archivo: 'mis-resumenes.html', nombre: 'Mis resúmenes', icono: 'carpeta' }, { archivo: 'crear.html', nombre: 'Armar un resumen', icono: 'lapiz' }];
 
 // Only same-site paths or https links: the file is edited by hand, and a typo must not become a script link.
 export const enlace = (href) => {
@@ -50,26 +51,16 @@ export const entradasInicio = () => {
   return entradas;
 };
 
-// The row of links at the foot of the home, the map and each section: the sections and, right after Sysacad Lindo,
-// the tools of other sites from the home cards (Super CVG). sin leaves out the page that shows the row.
-export const filaEnlaces = (sin) => {
-  const fuera = entradasInicio().filter((e) => e.href.startsWith('https://')).map((e) => `<a href="${esc(e.href)}" rel="noopener">${esc(e.titulo)}</a>`);
-  return SECCIONES.flatMap((s) => {
-    const propio = s === sin ? [] : [`<a href="${s.archivo}">${esc(s.nombre)}</a>`];
-    return s.archivo === 'sysacad-lindo.html' ? [...propio, ...fuera] : propio;
-  }).join('');
-};
-
 // The order Ignacio chose. A home card that is not here goes right after the other cards, and a new section before
 // the discreet ones.
-const ORDEN = ['index.html', 'materias.html', 'emergencia', 'banco.html', 'subir.html', 'mis-resumenes.html', 'crear.html', 'consejos.html', 'sysacad-lindo.html', 'plan.html', 'mesas.html', 'docentes.html'];
+const ORDEN = ['index.html', 'materias.html', 'emergencia', 'banco.html', 'subir.html', 'mis-resumenes.html', 'crear.html', 'consejos.html', 'libro.html', 'sysacad-lindo.html', 'plan.html', 'mesas.html', 'docentes.html'];
 const TRAS_TARJETAS = ORDEN.indexOf('sysacad-lindo.html') + 0.5;
 
 const entradasMenu = () => {
   const todas = [
     { clave: 'index.html', href: 'index.html', nombre: 'Inicio', icono: 'casa' },
     ...entradasInicio().map((e) => ({ clave: e.accion === 'emergencia' ? 'emergencia' : e.href, href: e.href, nombre: e.titulo, icono: e.icono, emergencia: e.accion === 'emergencia', tarjeta: true })),
-    ...[...APARTE, ...SECCIONES].map((s) => ({ clave: s.archivo, href: s.archivo, nombre: s.nombre, icono: s.icono, discreto: s.discreto })),
+    ...[...APARTE, ...SECCIONES].filter((s) => !s.fuera).map((s) => ({ clave: s.archivo, href: s.archivo, nombre: s.nombre, icono: s.icono, discreto: s.discreto })),
   ];
   const vistas = new Set();
   const unicas = todas.filter((x) => !vistas.has(x.clave) && vistas.add(x.clave));

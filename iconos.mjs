@@ -19,7 +19,11 @@ export const ICONOS = {
   birrete: '<path d="M4 18l20-9 20 9-20 9z"/><path d="M12 22v9c0 3.3 5.4 6 12 6s12-2.7 12-6v-9"/><path d="M44 18v12"/>',
   pdf: '<path d="M11 5h18l8 8v30H11z"/><path d="M29 5v8h8"/><path d="M24 19v15"/><path d="M18 28l6 6 6-6"/>',
   reloj: '<circle cx="24" cy="27" r="15"/><path d="M24 18v9l6 4"/><path d="M19 5h10M24 5v7"/><path d="M36 14l3-3"/>',
+  libro: '<path d="M24 13c-5-4-12-5-19-4v28c7-1 14 0 19 4 5-4 12-5 19-4V9c-7-1-14 0-19 4z"/><path d="M24 13v28"/><path d="M10 17c3-.4 6 0 9 1.4M10 23c3-.4 6 0 9 1.4M29 18.4c3-1.4 6-1.8 9-1.4"/>',
   menu: '<path d="M8 14h32M8 24h32M8 34h20"/>',
+  volver: '<path d="M40 24H9"/><path d="M20 12L8 24l12 12"/>',
+  izq: '<path d="M30 9L15 24l15 15"/>',
+  der: '<path d="M18 9l15 15-15 15"/>',
   cerrar: '<path d="M13 13l22 22M35 13L13 35"/>',
 };
 

@@ -37,7 +37,8 @@ const revisar = (f) => {
   const t = fs.readFileSync(f, 'utf8');
   const problemas = [];
   if (!/<meta name="robots" content="noindex/.test(t)) problemas.push('sin noindex');
-  if (!t.includes('class="aviso-final"')) problemas.push('sin aviso final');
+  // A page that is a whole window (the guest book) has no summary to warn about.
+  if (!t.includes('class="aviso-final"') && !/<html[^>]*class="pantalla"/.test(t)) problemas.push('sin aviso final');
   const visible = t.replace(/<(script|style|textarea|pre|code)\b[\s\S]*?<\/\1>/g, ' ').replace(/<[^<>]*>/g, ' ');
   if (/"\/>|&quot;\/&gt;|<path\b/.test(visible)) problemas.push('código de una fórmula a la vista');
   return problemas.map((p) => `${path.relative(salida, f)}: ${p}`);

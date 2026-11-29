@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pieConAviso } from './aviso.mjs';
 import { banda, botonCuenta, botonesEmergencia, scriptsServicio } from './servicio.mjs';
-import { APARTE, SECCIONES, botonMenu, filaEnlaces, menu, vistaPrevia } from './sitio.mjs';
+import { APARTE, SECCIONES, botonMenu, menu, vistaPrevia } from './sitio.mjs';
 import { icono } from './iconos.mjs';
 
 export { SECCIONES };
@@ -35,9 +35,13 @@ const VINCULO_CVG = [
 
 // Pages with their own look, in plantilla/paginas.css: the notebook of the home page instead of plain text.
 const CON_ESTILO = ['sysacad-lindo.html', 'privacidad.html', 'agradecimientos.html', 'novedades.html'];
-const SCRIPTS = { 'banco.html': ['cuenta', 'estrellas', 'banco'], 'subir.html': ['cuenta', 'estrellas', 'banco'], 'mis-resumenes.html': ['cuenta', 'estrellas', 'banco', 'mis'], 'consejos.html': ['cuenta', 'estrellas', 'consejos'], 'crear.html': ['piezas', 'crear'] };
+const SCRIPTS = { 'ingresar.html': ['cuenta'], 'banco.html': ['cuenta', 'estrellas', 'banco'], 'subir.html': ['cuenta', 'estrellas', 'banco'], 'mis-resumenes.html': ['cuenta', 'estrellas', 'banco', 'mis'], 'consejos.html': ['cuenta', 'estrellas', 'consejos'], 'crear.html': ['piezas', 'crear'], 'libro.html': ['libro-hoja', 'libro'] };
+// Stylesheets of a single page.
+const CSS_PROPIO = { 'libro.html': 'libro', 'consejos.html': 'consejos', 'ingresar.html': 'asistencia' };
+// Pages that are a whole window, like a game: no site bar, no menu, no footer, no scroll. The title stays for screen readers.
+const PANTALLA = ['libro.html'];
 const conCuenta = (s) => (SCRIPTS[s.archivo] || []).includes('cuenta');
-const pagina = (s, descripcion, cuerpo) => `<!doctype html>
+const pagina = (s, descripcion, cuerpo) => (PANTALLA.includes(s.archivo) ? pantalla(s, descripcion, cuerpo) : `<!doctype html>
 <html lang="es" data-tema="noche">
 <head>
 <meta charset="utf-8">
@@ -53,7 +57,7 @@ ${vistaPrevia(`${s.nombre}. El Santo Resumen`, descripcion)}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=IBM+Plex+Mono:wght@500;600&family=Shantell+Sans:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
 <link rel="stylesheet" href="_/utn.css">
 <link rel="stylesheet" href="_/carrera.css">
-${CON_ESTILO.includes(s.archivo) ? '<link rel="stylesheet" href="_/paginas.css">\n' : ''}<script src="_/tema.js"></script>
+${CON_ESTILO.includes(s.archivo) ? '<link rel="stylesheet" href="_/paginas.css">\n' : ''}${CSS_PROPIO[s.archivo] ? `<link rel="stylesheet" href="_/${CSS_PROPIO[s.archivo]}.css">\n` : ''}${s.archivo === 'ingresar.html' ? '<script src="_/google-vuelta.js"></script>\n<script type="module" src="_/ingresar3d.js"></script>\n' : ''}<script src="_/tema.js"></script>
 <script src="_/ajustes.js" defer></script>
 <script src="_/secciones.js" defer></script>
 <script src="_/menu.js" defer></script>
@@ -73,12 +77,38 @@ ${botonesEmergencia('b-tema')}
 </div>
 </header>
 ${menu({ actual: s.archivo })}
-<main id="contenido" class="c-hoja s-hoja${['banco.html', 'consejos.html', 'mis-resumenes.html'].includes(s.archivo) ? ' ba-ancho' : s.archivo === 'crear.html' ? ' cr-ancho' : ''}">
-<h1>${esc(s.nombre)}</h1>
+<main id="contenido" class="c-hoja s-hoja${s.archivo === 'ingresar.html' ? ' cu-ancho' : ''}${['banco.html', 'consejos.html', 'mis-resumenes.html'].includes(s.archivo) ? ' ba-ancho' : s.archivo === 'crear.html' ? ' cr-ancho' : ''}">
+<h1${s.archivo === 'ingresar.html' ? ' class="vh"' : ''}>${esc(s.nombre)}</h1>
 ${cuerpo}
 </main>
-<nav class="s-otras" aria-label="Otras secciones">${filaEnlaces(s)}</nav>
 ${pieConAviso('Una iniciativa de <a href="https://lutastudios.com/">Luta Studios</a>.')}
+</body>
+</html>
+`);
+const pantalla = (s, descripcion, cuerpo) => `<!doctype html>
+<html lang="es" data-tema="noche" class="pantalla">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#06122b">
+<meta name="robots" content="noindex, nofollow">
+<title>${esc(s.nombre)}: Ingeniería en Sistemas, UTN</title>
+<meta name="description" content="${esc(descripcion)}">
+${vistaPrevia(`${s.nombre}. El Santo Resumen`, descripcion)}
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=IBM+Plex+Mono:wght@500;600&family=Shantell+Sans:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<link rel="stylesheet" href="_/utn.css">
+${CSS_PROPIO[s.archivo] ? `<link rel="stylesheet" href="_/${CSS_PROPIO[s.archivo]}.css">
+` : ''}<script src="_/tema.js"></script>
+${scriptsServicio('_', SCRIPTS[s.archivo] || [])}
+</head>
+<body data-materia="_" data-pagina="${s.archivo.replace('.html', '')}">
+<main id="contenido">
+<h1 class="vh">${esc(s.nombre)}</h1>
+${cuerpo}
+</main>
 </body>
 </html>
 `;
@@ -209,27 +239,46 @@ ${icono('gracias', 'pg-dibujo')}
 <p class="su-volver"><a href="banco.html">Volver al banco</a></p>`;
 
 
-  const consejosHtml = `<p class="bajada">Lo que aprendieron quienes ya cursaron, para toda la carrera y para cada materia. Elegí una materia para ver cómo encararla y qué resúmenes les sirvieron. Ningún docente lo revisó.</p>
+  // The attendance sheet of ingresar.html: cuenta.js paints its views here instead of a dialog (027).
+  const ingresarHtml = `<div class="cu-escena">
+<div class="cu-lado">
+<p class="cu-titular">Tu progreso, en cualquier dispositivo</p>
+<p class="cu-bajada">Con tu cuenta votás, comentás, dejás consejos y retomás donde quedaste desde la compu o el celu. Es la misma en todo el Universo UTNiano.</p>
+<div class="cu-dibujo" aria-hidden="true"><div class="cu-planilla"><p class="cu-planilla-t">Asistencia</p><span></span><span></span><span></span><span></span><img src="_/asistencia-qr.svg" alt="" width="96" height="96" decoding="async"></div><div class="cu-tilde">Presente</div></div>
+</div>
+<section id="cuHoja" class="dlg dlg-cuenta asistencia cu-fija" aria-labelledby="cuTitulo"><h2 id="cuTitulo">Ingresar</h2><p id="cuSin">Para ingresar hace falta JavaScript.</p></section>
+<p class="cu-listo" role="status">Listo, ya podés cerrar esta ventana.</p>
+</div>`;
+
+  const consejosHtml = `<p class="bajada">Lo que aprendieron quienes ya cursaron, para toda la carrera y para cada materia. Ningún docente lo revisó.</p>
 <p id="coSin" class="c-ayuda">Los consejos todavía no están disponibles.</p>
 <div id="coTodo" hidden>
-<div class="ba-filtros"><div class="ba-campo"><label for="coMateria">Materia</label><select id="coMateria"><option value="">Ninguna, consejos generales</option>${opcionesMateria}</select></div></div>
+<div class="co-barra">
+<div class="co-filtro" role="group" aria-label="Qué consejos ver"><button type="button" class="ba-chip" data-co-filtro="todas" aria-pressed="true">Todos</button><button type="button" class="ba-chip" data-co-filtro="general" aria-pressed="false">Generales</button><label class="vh" for="coMateria">Materia</label><select id="coMateria" class="co-materia"><option value="">De una materia</option>${opcionesMateria}</select></div>
+<button type="button" id="coPegar" class="b-pri co-pegar">Pegar un consejo</button>
+</div>
 <p id="coCuenta" class="ba-cuenta" role="status"></p>
+<p id="coSalida" class="es-estado ba-salida" role="status" tabindex="-1"></p>
 <div id="coFalla" class="ba-falla" role="alert" hidden><p id="coFallaTexto"></p><button type="button" id="coReintentar" class="b-sec">Probar de nuevo</button></div>
-<ul id="coLista" class="co-lista"></ul>
-<p id="coVacio" class="c-ayuda" hidden></p>
-<section class="co-escribir" id="coEscribir" aria-labelledby="coEscribirTitulo" hidden><h2 id="coEscribirTitulo">Dejá tu consejo</h2>
-<p data-co-modo="materia">Uno por materia. Hace falta una cuenta. Acá no se sube nada. Para compartir un resumen, <a href="subir.html" data-con-materia>subilo al banco</a>.</p>
-<p data-co-modo="general">Uno por cuenta, aparte del que dejes en cada materia. Si habla de una materia en particular, elegila arriba. Hace falta una cuenta.</p>
+<div class="co-tablero"><ul id="coLista" class="co-lista" aria-label="Consejos"></ul><p id="coVacio" class="co-vacio" hidden></p></div>
+<dialog id="coNota" class="co-dialogo" aria-labelledby="coNotaT"><button type="button" class="co-cerrar" data-co-cerrar aria-label="Cerrar">${icono('cerrar', 'co-i')}</button><div class="co-postit co-grande" id="coNotaHoja"></div></dialog>
+<dialog id="coEscribir" class="co-dialogo" aria-labelledby="coEscribirTitulo"><button type="button" class="co-cerrar" data-co-cerrar aria-label="Cerrar">${icono('cerrar', 'co-i')}</button><div class="co-postit co-grande co-hoja-form">
+<h2 id="coEscribirTitulo">Pegá tu consejo</h2>
+<p class="co-modo" data-co-modo="materia">Uno por materia. Para compartir un resumen, <a href="subir.html" data-con-materia>subilo al banco</a>.</p>
+<p class="co-modo" data-co-modo="general">Uno para toda la carrera, aparte del de cada materia.</p>
 <form id="coForm" novalidate>
-<div class="ba-campo"><label for="coTexto">Tu consejo</label><textarea id="coTexto" rows="5" maxlength="1500" aria-describedby="coTextoAyuda coTextoError"></textarea><small id="coTextoAyuda" class="ba-ayuda">De 10 a 1500 caracteres. Sin datos de otras personas.</small>${errorDe('coTexto')}</div>
+<div class="ba-campo"><label for="coPara">Para</label><select id="coPara"><option value="general">Toda la carrera</option>${opcionesMateria}</select></div>
+<div class="ba-campo"><label for="coTexto">Tu consejo</label><textarea id="coTexto" rows="6" maxlength="1500" aria-describedby="coTextoAyuda coTextoError"></textarea><small id="coTextoAyuda" class="ba-ayuda">De 10 a 1500 caracteres. Sin datos de otras personas.</small>${errorDe('coTexto')}</div>
 <fieldset class="co-marcar" id="coSirvio"><legend>Qué te sirvió, si querés marcarlo</legend><p class="ba-ayuda">Hasta 3 páginas de la materia y hasta 3 resúmenes del banco.</p><div id="coOpciones"></div></fieldset>
-<button type="submit" id="coEnviar" class="b-pri">Publicar consejo</button>
+<p id="coFormSalida" class="es-estado" role="status" tabindex="-1"></p>
+<button type="submit" id="coEnviar" class="b-pri">Pegar en el tablero</button>
 </form>
-<p id="coSalida" class="es-estado ba-salida" role="status" tabindex="-1" hidden></p></section>
+</div></dialog>
 </div>`;
 
   // Notas del parche: what changed for the student, newest first, from secciones/novedades.json. Each published change a
-  // student would notice adds a line there, in their words. The kind goes in the margin, like a note in pen.
+  // student would notice adds a line there, in their words. The kind goes in the margin, like a note in pen. An update
+  // with a name shows it as the title and the date under it.
   const TIPOS_NOVEDAD = { nuevo: 'Nuevo', mejora: 'Mejora', arreglo: 'Arreglo' };
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const fechaLarga = (iso) => {
@@ -243,24 +292,26 @@ ${icono('gracias', 'pg-dibujo')}
   }
   const novedadesHtml = `<p class="bajada">Lo que cambió en El Santo Resumen, de lo más nuevo a lo más viejo.</p>
 ${icono('curita', 'pg-dibujo')}
-${novedades.map((n) => `<section class="s-bloque nv-fecha" aria-labelledby="nv${n.fecha}"><h2 id="nv${n.fecha}"><time datetime="${n.fecha}">${fechaLarga(n.fecha)}</time></h2>
+${novedades.map((n) => `<section class="s-bloque nv-fecha" aria-labelledby="nv${n.fecha}">${n.nombre ? `<h2 id="nv${n.fecha}">${esc(n.nombre)}</h2><p class="nv-cuando"><time datetime="${n.fecha}">${fechaLarga(n.fecha)}</time></p>` : `<h2 id="nv${n.fecha}"><time datetime="${n.fecha}">${fechaLarga(n.fecha)}</time></h2>`}
 <ul class="nv-lista">${n.cambios.map(([tipo, texto]) => `<li><span class="nv-tipo nv-${tipo}">${TIPOS_NOVEDAD[tipo]}<span class="vh">:</span></span> <span>${esc(texto)}</span></li>`).join('')}</ul></section>`).join('\n')}`;
 
   // What is stored. Keep it in step with docs/ESPEC-SERVICIO.md.
   // Each part has its id for the index that sits on the left on wide screens.
   const PARTES_PRIVACIDAD = [['pvCuenta', 'Tu cuenta'], ['pvDatos', 'Qué se guarda y para qué'], ['pvPlazos', 'Cuánto tiempo'], ['pvQuien', 'Quién lo guarda'], ['pvBorrar', 'Cómo borrar tu cuenta o sacar algo']];
   const parte = (i, clase = '') => `<section class="s-bloque pv-parte${clase}" id="${PARTES_PRIVACIDAD[i][0]}" aria-labelledby="${PARTES_PRIVACIDAD[i][0]}T"><h2 id="${PARTES_PRIVACIDAD[i][0]}T">${PARTES_PRIVACIDAD[i][1]}</h2>`;
-  const privacidadHtml = `<p class="bajada">Qué se guarda, para qué y cómo pedir que lo saquemos. <span class="pv-fecha">Actualizada el 8/11/2026.</span></p>
+  const privacidadHtml = `<p class="bajada">Qué se guarda, para qué y cómo pedir que lo saquemos. <span class="pv-fecha">Actualizada el 29/11/2026.</span></p>
 ${icono('candado', 'pg-dibujo')}
 <div class="pv-marco">
 <nav class="pv-indice" aria-label="Partes de esta página"><ul>${PARTES_PRIVACIDAD.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join('')}</ul></nav>
 <div class="pv-texto">
 ${parte(0)}
 <p>Sin cuenta podés leer, bajar resúmenes y ver los votos y los me gusta. Para votar, marcar que te gusta un resumen, comentar, aconsejar, denunciar y subir hace falta una.</p>
-<p>Se crea con usuario y contraseña, sin mail. La contraseña la guarda Supabase cifrada y nadie puede leerla. Como no hay mail, no hay forma de recuperarla.</p></section>
+<p>Se crea con usuario y contraseña, sin mail. La contraseña la guarda Supabase cifrada y nadie puede leerla. Como no hay mail, no hay forma de recuperarla.</p>
+<p>También podés entrar con tu cuenta de Google, o sumarla a la que ya tenés. Google nos confirma qué cuenta es y nada más: no recibimos tu mail, tu nombre ni tu foto. Se guarda solo un hash del número de esa cuenta, para reconocerla la próxima vez. Así, si olvidás la contraseña, seguís entrando con Google.</p></section>
 ${parte(1)}
 <ul class="pv-datos">
 <li><b>Usuario y contraseña.</b> Para ingresar. Tu usuario se ve al lado de lo que publicás.</li>
+<li><b>Tu cuenta de Google, si entrás con ella.</b> Un hash de su número, que no se puede volver atrás. Ni el mail ni el nombre.</li>
 <li><b>Votos, me gusta, comentarios, consejos y denuncias.</b> Quedan atados a tu cuenta, para que cada cuenta vote o marque que le gusta una sola vez y puedas borrar lo tuyo. También los votos y comentarios sobre las propuestas de respuesta.</li>
 <li><b>Reportes de errores.</b> Lo que escribís, en qué parte del resumen y qué cuenta lo mandó, para poder corregirlo. Si te respondemos, la respuesta queda con el reporte y la ves con tu cuenta.</li>
 <li><b>Tu progreso, si tenés cuenta.</b> El mapa de la carrera, lo que marcaste como hecho, las preguntas que erraste, tus simulacros, tus señaladores, tus cambios a los resúmenes y el resumen que estás armando. Se guarda en tu cuenta para que lo veas en cualquier dispositivo. No se publica ni se muestra a nadie.</li>
@@ -268,6 +319,7 @@ ${parte(1)}
 <li><b>Lo que mandás a Super CVG.</b> La lista de resúmenes del banco que mandaste. Si vinculás tu cuenta, Super CVG ve esa lista y los resúmenes que subiste, y nada más. Para vincular se usa un código de un solo uso. Super CVG recibe una llave que solo sirve para ver esas listas, sacar algo de lo que mandaste y desvincular. El código y la llave se guardan cifrados. De la llave se anota la última vez que se usó, que ves en Tu cuenta.</li>
 <li><b>Resúmenes que subís.</b> El archivo, su título, sus etiquetas, la materia, la instancia y qué cuenta lo subió. De un HTML, un Word o un PowerPoint se guarda además su texto, para moderarlo, para buscar dentro del banco y para mostrar cómo empieza. De un PDF se guarda el texto de sus dos primeras páginas, para buscar y para mostrar cómo empieza. De un enlace de Google se guarda solo qué documento es. Ese documento sigue en Google y su dueño lo puede cambiar.</li>
 <li><b>Revisión de lo subido.</b> Cada archivo se revisa al subirlo y se rechaza si trae macros, partes que se ejecutan solas o enlaces que cargan algo de afuera. El HTML se muestra limpio, sin scripts, y aislado del resto del sitio. Si trae scripts, se guarda también tal cual llegó. Esos scripts corren solo si los revisamos y los dejamos andar, en otra dirección, sin conexión y sin acceso a tu cuenta.</li>
+<li><b>Lo que escribís en El Santo Libro.</b> Tu mensaje, su formato, la firma si ponés una y la fecha. Es público: lo lee cualquiera que abra el libro. No pide cuenta. Para el tope de mensajes por día se anota un hash de tu conexión, que no se muestra en el libro.</li>
 <li><b>Lo que buscás en el banco.</b> Se usa para responder y no se guarda en ningún lado.</li>
 <li><b>Un hash de tu IP.</b> Nunca la IP. Sirve solo para el tope de cuentas nuevas por día y para frenar abusos.</li>
 <li><b>Contadores de visitas.</b> Cuántos equipos vieron cada página y cuántas veces se bajó Sysacad Lindo, sumado por día, sin IP, sin cookies y sin identificar a nadie. Cada equipo cuenta una sola vez por página y por día. Para eso tu navegador anota qué páginas viste hoy y lo borra al día siguiente. Si tu navegador tiene prendido Global Privacy Control, no se cuenta nada. De cada resumen se cuenta cuántas veces se leyó y cuántas se bajó, sin saber quién.</li>
@@ -275,17 +327,18 @@ ${parte(1)}
 </ul></section>
 ${parte(2)}
 <ul class="pv-plazos">
-<li>La cuenta, sus votos, sus me gusta, sus comentarios y tu progreso guardado, hasta que borres la cuenta. Se borran con ella.</li>
+<li>La cuenta, su cuenta de Google, sus votos, sus me gusta, sus comentarios y tu progreso guardado, hasta que borres la cuenta. Se borran con ella.</li>
 <li>Al salir de tu cuenta, tu progreso se borra de ese navegador y sigue en la cuenta.</li>
 <li>Lo que mandaste a Super CVG queda hasta que lo saques, y el vínculo hasta que lo desvincules. El código, la llave y la lista se borran con la cuenta.</li>
 <li>Los resúmenes que nadie aprobó se borran a los 60 días.</li>
 <li>Los resúmenes publicados quedan hasta que pidas sacarlos. Si borrás la cuenta, siguen con autor anónimo.</li>
 <li>Los reportes de errores ya resueltos o descartados, con su respuesta, se borran a los 180 días. Si borrás la cuenta, tus reportes quedan sin tu nombre. Tus denuncias se borran, salvo las de algo que ya se ocultó, que quedan sin decir quién las hizo.</li>
-<li>El hash de la IP se borra a los 30 días.</li>
+<li>El hash de la IP se borra a los 30 días, también el de los mensajes de El Santo Libro.</li>
+<li>Los mensajes de El Santo Libro quedan en el libro. Si querés sacar uno tuyo, escribinos.</li>
 <li>Los contadores se guardan sumados por día y no tienen datos de nadie.</li>
 </ul></section>
 ${parte(3)}
-<p>Supabase, en sus servidores de San Pablo, Brasil, con Cloudflare adelante como filtro de red. El sitio está en GitHub Pages y las tipografías vienen de Google Fonts. Esos servicios ven tu conexión al cargar la página, como en cualquier web.</p></section>
+<p>Supabase, en sus servidores de San Pablo, Brasil, con Cloudflare adelante como filtro de red. El sitio está en GitHub Pages y las tipografías vienen de Google Fonts. Si entrás con Google, Google sabe que lo usaste para entrar acá. Esos servicios ven tu conexión al cargar la página, como en cualquier web.</p></section>
 ${parte(4, ' pv-borrar pg-caja')}
 <p>Ingresá en la entrada o en el banco, tocá tu usuario arriba y elegí «Borrar mi cuenta». Te pide la contraseña y no se puede deshacer.</p>
 <p>Tus comentarios los borrás uno por uno desde cada resumen, y tus consejos desde la página de consejos, el general y el de cada materia. Para sacar un resumen o cualquier otra cosa, escribinos a <a href="mailto:info@lutastudios.com">info@lutastudios.com</a>.</p></section>
@@ -384,6 +437,44 @@ ${bajar('b-sec')}</div>
 </div>
 <p class="su-volver"><a href="subir.html">Volver a Subir un resumen</a></p>`;
 
+  // El Santo Libro: the guest book of the 10,000 visits (libro.js, libro-hoja.js, libro3d.js, aula3d.js and libro.css).
+  const COLORES_LIBRO = [['amarillo', 'Resaltar en amarillo'], ['rosa', 'Resaltar en rosa'], ['verde', 'Resaltar en verde'], ['celeste', 'Resaltar en celeste'], ['', 'Sacar el resaltado']];
+  const LETRAS_LIBRO = [['clasica', 'Clásica'], ['manuscrita', 'Manuscrita'], ['maquina', 'Máquina'], ['redonda', 'Redonda'], ['caligrafia', 'Caligrafía'], ['tiza', 'Tiza']];
+  const libroHtml = `<div id="slLibro" class="sl-libro">
+<div id="slEscena" class="sl-escena" tabindex="0" role="group" aria-roledescription="libro" aria-label="El Santo Libro" aria-keyshortcuts="ArrowLeft ArrowRight Home End" hidden></div>
+<div class="sl-hud sl-hud-arriba">
+<a class="sl-pieza sl-ico" href="index.html" aria-label="Volver a El Santo Resumen">${icono('volver', 'sl-i')}</a>
+<button type="button" class="sl-pieza sl-escribir" id="slEscribir" aria-expanded="false" aria-controls="slEditor" disabled>Escribir en el libro</button>
+<button type="button" class="sl-pieza sl-ico sl-ver-texto" id="slVista" aria-label="Ver como texto" aria-expanded="false" aria-controls="slTextoVista" hidden>${icono('pila', 'sl-i')}</button>
+</div>
+<div id="slNav" class="sl-hud sl-nav" hidden><button type="button" class="sl-pieza sl-ico" id="slAnterior" aria-label="Página anterior">${icono('izq', 'sl-i')}</button><p id="slPliego" class="sl-pieza sl-pliego" aria-live="polite"></p><button type="button" class="sl-pieza sl-ico" id="slSiguiente" aria-label="Página siguiente">${icono('der', 'sl-i')}</button></div>
+<div id="slAviso" class="sl-aviso" role="status" hidden><p id="slAvisoTexto"></p><button type="button" class="b-sec" id="slReintentar" hidden>Probar de nuevo</button></div>
+<p id="slHecho" class="sl-hecho" role="status" tabindex="-1" hidden></p>
+<div id="slLeyendo" class="vh"></div>
+<section id="slTextoVista" class="sl-texto" role="dialog" aria-label="Mensajes del libro" hidden>
+<button type="button" class="sl-pieza sl-ico sl-texto-cerrar" id="slTextoCerrar" aria-label="Cerrar">${icono('cerrar', 'sl-i')}</button>
+<div class="sl-texto-hoja">
+<ol id="slLista" class="sl-lista" tabindex="-1"></ol>
+<div class="sl-paginar botones"><button type="button" class="b-sec" id="slTextoAnt">Anteriores</button><p id="slTextoRango"></p><button type="button" class="b-sec" id="slTextoSig">Siguientes</button></div>
+</div>
+</section>
+<section id="slEditor" class="sl-editor" role="dialog" aria-labelledby="slEditorT" hidden>
+<div class="sl-ed-cab"><h2 id="slEditorT">Tu mensaje</h2><button type="button" class="sl-cerrar" id="slCerrar" aria-label="Cerrar">${icono('cerrar', 'sl-i')}</button></div>
+<div class="sl-herr" role="group" aria-label="Formato">
+<button type="button" class="b-sec sl-f" data-formato="b" aria-pressed="false" aria-keyshortcuts="Control+B"><b>Negrita</b></button><button type="button" class="b-sec sl-f" data-formato="i" aria-pressed="false" aria-keyshortcuts="Control+I"><i>Cursiva</i></button>
+<span class="sl-resaltar" role="group" aria-label="Resaltar">${COLORES_LIBRO.map(([c, t]) => `<button type="button" class="sl-color" data-resaltar="${c}" aria-pressed="false" aria-label="${t}" title="${t}"></button>`).join('')}</span>
+</div>
+<p class="vh" id="slCampoE">Mensaje</p>
+<div id="slCampo" class="sl-campo" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="slCampoE" aria-describedby="slCuenta slNota" spellcheck="true" data-placeholder="Por ejemplo: en Sistemas y Organizaciones conocí a mis amigos de toda la carrera."></div>
+<p id="slCuenta" class="sl-cuenta">0 de 600</p>
+<p id="slError" class="sl-error" role="alert" hidden></p>
+<fieldset class="sl-tipos"><legend>Letra</legend>${LETRAS_LIBRO.map(([v, n]) => `<label class="sl-tipo"><input type="radio" name="slTipografia" value="${v}"><span data-tipografia="${v}">${n}</span></label>`).join('')}</fieldset>
+<div class="sl-firma"><label for="slFirma">Firma</label><input type="text" id="slFirma" maxlength="40" placeholder="Anónimo" autocomplete="off"></div>
+<canvas id="slPrevia" class="sl-previa" width="512" height="724" role="img" aria-label="Vista previa" hidden></canvas>
+<div class="sl-ed-pie"><p id="slNota" class="sl-nota">Lo puede leer cualquiera. Hasta tres mensajes por día.</p><button type="button" class="sl-grabar" id="slGrabar" disabled>Grabar</button></div>
+</section>
+</div>`;
+
   const textos = {
     'plan.html': ['Correlativas de cada materia de Ingeniería en Sistemas.', planHtml],
     'mesas.html': ['Día y hora de las mesas de examen de cada materia.', mesasHtml],
@@ -393,13 +484,18 @@ ${bajar('b-sec')}</div>
     'consejos.html': ['Consejos de quienes ya cursaron, para toda la carrera y para cada materia.', consejosHtml],
     'subir.html': ['Subí tu resumen al banco.', subirHtml],
     'mis-resumenes.html': ['Los resúmenes que subiste al banco y en qué está cada uno.', misHtml],
+    'ingresar.html': ['Entrá con tu cuenta del Universo UTNiano o con Google.', ingresarHtml],
     'crear.html': ['Armá un resumen con texto, fórmulas, fotos y gráficos de la materia, para bajarlo, compartirlo o subirlo al banco.', crearHtml],
     'privacidad.html': ['Qué se guarda en este sitio, para qué y por cuánto tiempo.', privacidadHtml],
     'sysacad-lindo.html': ['Extensión para Chrome, Edge o Firefox que ordena Sysacad por año, con mapa de correlativas y modo oscuro.', sysacadHtml],
     'novedades.html': ['Qué cambió en El Santo Resumen, fecha por fecha.', novedadesHtml],
+    'libro.html': ['El Santo Libro, el libro de visitas de El Santo Resumen por las 10.000 visitas. Dejá tu mensaje.', libroHtml],
   };
   for (const s of [...SECCIONES, ...APARTE]) fs.writeFileSync(path.join(salida, s.archivo), pagina(s, ...textos[s.archivo]));
   fs.cpSync(path.join(aqui, 'secciones', 'sysacad-lindo'), path.join(salida, '_', 'sysacad'), { recursive: true });
   fs.copyFileSync(path.join(aqui, 'plantilla', 'secciones.js'), path.join(salida, '_', 'secciones.js'));
   fs.copyFileSync(path.join(aqui, 'plantilla', 'paginas.css'), path.join(salida, '_', 'paginas.css'));
+  for (const f of ['libro.js', 'libro-hoja.js', 'libro3d.js', 'aula3d.js', 'ingresar3d.js', 'libro.css', 'consejos.css']) fs.copyFileSync(path.join(aqui, 'plantilla', f), path.join(salida, '_', f));
+  // quick_flipbook, three.modifiers and the six letters of the book, each with its license.
+  fs.cpSync(path.join(aqui, 'plantilla', 'libro'), path.join(salida, '_', 'libro'), { recursive: true });
 };

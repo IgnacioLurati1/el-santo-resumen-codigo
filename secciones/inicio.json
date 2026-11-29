@@ -48,8 +48,16 @@
   "titulo": "Armá tu propio resumen",
   "texto": "Texto, fotos, notas al margen y los gráficos y simuladores de cada materia, con tus datos. Lo bajás o lo subís al banco.",
   "href": "crear.html",
-  "tamano": "ancho",
+  "tamano": "mitad",
   "icono": "lapiz",
   "aspecto": "renglones"
+ },
+ {
+  "titulo": "El Santo Libro",
+  "texto": "Llegamos a las 10.000 visitas. Dejá tu mensaje en el libro.",
+  "href": "libro.html",
+  "icono": "libro",
+  "aspecto": "libro",
+  "tamano": "mitad"
  }
 ]

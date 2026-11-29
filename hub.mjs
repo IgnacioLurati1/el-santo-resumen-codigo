@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { armarSecciones } from './secciones.mjs';
-import { SECCIONES, botonMenu, filaEnlaces, menu, vistaPrevia } from './sitio.mjs';
-import { CAMBIO_RAPIDO, NIVELES, TIPOS_CON_NIVEL, esRapida, leerNiveles, leerPasadas, nivelDe } from './niveles.mjs';
+import { SECCIONES, botonMenu, menu, vistaPrevia } from './sitio.mjs';
+import { CAMBIO_RAPIDO, esRapida, leerNiveles, leerPasadas } from './niveles.mjs';
 import { pieConAviso } from './aviso.mjs';
 import { banda, botonCuenta, botonesEmergencia, copiarServicio, scriptsServicio } from './servicio.mjs';
 import { armarIndice } from './indice-carrera.mjs';
@@ -26,16 +26,6 @@ const leerJson = (m, a) => {
 };
 const sinMarcas = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
-// One label for the subject: its level if every judged summary agrees, «Varía» if not, nothing if none was judged.
-const nivelesDe = (m) => {
-  const paginas = (leerJson(m, 'materia.json').paginas || []).filter((p) => TIPOS_CON_NIVEL.includes(p.tipo));
-  const juzgados = paginas.map((p) => ({ nombre: p.nombre, nivel: nivelDe(niveles, m.slug, p.id) })).filter((x) => x.nivel !== 'no-juzgado');
-  const distintos = [...new Set(juzgados.map((x) => x.nivel))];
-  let marca = '';
-  if (distintos.length === 1) marca = `<span class="c-marca c-nivel" data-nivel="${distintos[0]}">${esc(NIVELES[distintos[0]].nombre)}</span>`;
-  else if (distintos.length > 1) marca = '<span class="c-marca c-nivel">Varía</span>';
-  return { marca, detalle: juzgados.map((x) => `${x.nombre}: ${NIVELES[x.nivel].nombre}`).join('\n'), paginas: paginas.map((p) => `${p.id}=${p.nombre}`).join('|') };
-};
 
 // The option goes in an object: with .map(fila) the index would land in a second positional parameter.
 const fila = (m, { pasada = false, obligatoria = false } = {}) => {
@@ -45,20 +35,14 @@ const fila = (m, { pasada = false, obligatoria = false } = {}) => {
   const correlativas = pide.length ? `<p class="c-pide">Para cursarla: ${esc(pide.join('; '))}.</p>` : '';
   const poco = leerJson(m, 'REPORTE.json').estado === 'poco-material' ? '<span class="c-marca">Hay poco material</span>' : '';
   const rapida = esRapida(niveles, m.slug);
-  const { marca, detalle, paginas } = nivelesDe(m);
   const titulo = listo(m) ? `<a class="c-nom" href="${m.slug}/index.html">${esc(m.nombre)}</a>` : `<span class="c-nom c-sin">${esc(m.nombre)}</span><span class="c-marca">Todavía sin resumen</span>`;
-  const estados = `<label class="c-estado"><span class="vh">Estado de ${esc(m.nombre)}</span><select data-slug="${m.slug}"><option value="">Sin cursar</option><option value="c">Regular</option><option value="a">Aprobada</option></select></label>`;
-  return `<li class="c-fila" data-slug="${m.slug}" data-busca="${esc(sinMarcas(m.nombre))}" data-n="${m.n || ''}" data-c="${m.cursadas.join(',')}" data-a="${m.aprobadas.join(',')}" data-niveles="${esc(detalle)}" data-paginas="${esc(paginas)}"${rapida ? ' data-rapida="1"' : ''}${obligatoria ? ' data-obligatoria="1"' : ''}><div class="c-cuerpo">${titulo}<div class="c-marcas">${marca}${rapida ? '<span class="c-marca c-rapida">Cambio rápido</span>' : ''}${poco}${pasada ? '' : '<span class="c-marca c-puede" hidden>Ya la podés cursar</span>'}</div>${correlativas}</div>${estados}</li>`;
+  const estados = `<label class="c-estado"><span class="vh">Estado de ${esc(m.nombre)}</span><select data-slug="${m.slug}"><option value="">Sin cursar</option><option value="e">En curso</option><option value="c">Regular</option><option value="a">Aprobada</option></select></label>`;
+  return `<li class="c-fila" data-slug="${m.slug}" data-busca="${esc(sinMarcas(m.nombre))}" data-n="${m.n || ''}" data-c="${m.cursadas.join(',')}" data-a="${m.aprobadas.join(',')}"${rapida ? ' data-rapida="1"' : ''}${obligatoria ? ' data-obligatoria="1"' : ''}><div class="c-cuerpo">${titulo}<div class="c-marcas">${rapida ? '<span class="c-marca c-rapida">Cambio rápido</span>' : ''}${poco}${pasada ? '' : '<span class="c-marca c-puede" hidden>Ya la podés cursar</span>'}</div>${correlativas}</div>${estados}</li>`;
 };
 const anio = (a) => `<section class="c-anio" aria-labelledby="anio-${a}"><h2 id="anio-${a}"><span class="c-num">${a}°</span> año</h2><ul class="c-lista">${materias.filter((m) => m.anio === a).map((m) => fila(m, { obligatoria: !pasadas.includes(m.slug) })).join('')}</ul></section>`;
 const pasadas = leerPasadas(aqui);
 const electivas = materias.filter((m) => m.anio === 0 && !pasadas.includes(m.slug));
 const delPasado = materias.filter((m) => pasadas.includes(m.slug));
-
-const sinResumen = (t) => t.slice(t.indexOf('. ') + 2);
-const leyenda = ['fuerte', 'normal', 'debil']
-  .map((k) => `<div><dt><span class="c-marca c-nivel" data-nivel="${k}">${NIVELES[k].nombre}</span></dt><dd>${esc(sinResumen(NIVELES[k].texto))}</dd></div>`)
-  .join('');
 
 const html = `<!doctype html>
 <html lang="es" data-tema="noche">
@@ -119,7 +103,6 @@ ${menu({ actual: 'materias.html' })}
 <p id="cVacio" class="c-ayuda" role="status" hidden>Ninguna materia con ese nombre.</p>
 </div>
 </div>
-<nav class="c-secciones" aria-label="Más información">${filaEnlaces()}</nav>
 <div class="c-plano" id="cPlano">
 <svg class="c-lineas" id="cLineas" aria-hidden="true"></svg>
 <div class="c-anios">
@@ -129,11 +112,6 @@ ${[1, 2, 3, 4, 5].map(anio).join('\n')}
 <section class="c-anio c-electivas" aria-labelledby="pasado"><h2 id="pasado">Materias del pasado</h2><p class="c-ayuda">Ya no están en el plan de estudios. Quedan por si a alguien le sirven.</p><ul class="c-lista">${delPasado.map((m) => fila(m, { pasada: true })).join('')}</ul></section>
 </div>
 <aside class="c-ficha" id="cFicha" aria-hidden="true"><p class="c-ficha-ayuda">Pasá por una materia y se prenden las que pide y las que habilita.</p></aside>
-<section class="c-leyenda" aria-labelledby="leyenda">
-<h2 id="leyenda">Qué tan confiable es cada resumen</h2>
-<p>Cada resumen tiene su propia marca, también cada parcial y el final. La ves arriba de cada página, y acá cuando ya está juzgado.</p>
-<dl>${leyenda}<div><dt><span class="c-marca c-nivel">Sin marca</span></dt><dd>Todavía no se juzgó si alcanza para estudiar solo con esto.</dd></div><div><dt><span class="c-marca c-rapida">Cambio rápido</span></dt><dd>${esc(sinResumen(CAMBIO_RAPIDO))}</dd></div></dl>
-</section>
 </main>
 ${pieConAviso('Una iniciativa de <a href="https://lutastudios.com/">Luta Studios</a>.')}
 </body>

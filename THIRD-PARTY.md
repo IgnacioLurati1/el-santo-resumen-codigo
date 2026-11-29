@@ -8,6 +8,10 @@ keep their own licenses.
 | What | License |
 |---|---|
 | three.js (`plantilla/three/three.module.min.js`) | MIT (plantilla/three/LICENSE.txt) |
+| three.js BufferGeometryUtils (`plantilla/three/BufferGeometryUtils.js`) | MIT (plantilla/three/LICENSE.txt) |
+| quick_flipbook 1.1.3 (`plantilla/libro/flipbook.mjs`) | BSD-2-Clause (plantilla/libro/LICENSE-quick_flipbook.txt) |
+| three.modifiers 2.5.7 (`plantilla/libro/modifiers.mjs`) | BSD-3-Clause (plantilla/libro/LICENSE-three.modifiers.txt) |
+| EB Garamond, Caveat, Courier Prime, Nunito, Great Vibes, Architects Daughter (Latin subsets) (`plantilla/libro/fuentes/*.woff2`) | SIL OFL 1.1 (plantilla/libro/fuentes/OFL-*.txt) |
 
 ## npm packages used by the build (installed by `npm install`, not included here)
 

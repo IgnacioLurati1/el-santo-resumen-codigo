@@ -1,7 +1,7 @@
 // What every page shares for the service and the emergency protocol: scripts, the band and the buttons.
 import fs from 'node:fs';
 import path from 'node:path';
-import { CAMBIO_RAPIDO, NIVELES } from './niveles.mjs';
+import { CAMBIO_RAPIDO } from './niveles.mjs';
 
 export const SIN_VERIFICAR_FIN = 'Respuesta no verificada. Puede tener errores.';
 export const SIN_VERIFICAR = 'Respuesta no verificada. La propuso Luta Studios con inteligencia artificial y ningún docente la revisó. Puede tener errores.';
@@ -16,7 +16,7 @@ export const botonCuenta = (clase) => `<button type="button" class="${clase}" da
 // progreso.js goes right after api.js on every page: it keeps the progress of a signed-in account in step (012).
 export const scriptsServicio = (assets, extras = []) => ['api', 'progreso', 'uso', 'emergencia', ...extras].map((s) => `<script src="${assets}/${s}.js" defer></script>`).join('\n');
 
-const COMPARTIDOS = ['progreso.js', 'uso.js', 'emergencia.js', 'cuenta.js', 'estrellas.js', 'banco.js', 'mis.js', 'reportar.js', 'propuesta.js', 'diagrama.js', 'consejos.js', 'crear.js'];
+const COMPARTIDOS = ['progreso.js', 'uso.js', 'emergencia.js', 'cuenta.js', 'asistencia.css', 'asistencia-qr.svg', 'google-vuelta.js', 'estrellas.js', 'banco.js', 'mis.js', 'reportar.js', 'propuesta.js', 'diagrama.js', 'consejos.js', 'crear.js'];
 
 // The service address and its publishable key are decided at build time. Each one is a single constant.
 const delArmado = () => {
@@ -24,11 +24,13 @@ const delArmado = () => {
   const fijo = JSON.parse(fs.readFileSync(new URL('./servicio.json', import.meta.url), 'utf8'));
   const base = (process.env.UTN_API ?? fijo.base).trim();
   const clave = (process.env.UTN_CLAVE ?? fijo.clave).trim();
+  // The OAuth client of «Ingresar con Google» (027). Empty: the button does not show.
+  const google = (process.env.UTN_GOOGLE ?? fijo.google ?? '').trim();
   if (base) {
     const u = new URL(base);
     if (u.protocol !== 'https:' && !['127.0.0.1', 'localhost'].includes(u.hostname)) throw new Error(`UTN_API tiene que ser https: ${base}`);
   }
-  return { BASE: base, CLAVE: clave };
+  return { BASE: base, CLAVE: clave, GOOGLE: google };
 };
 
 export const copiarServicio = (aqui, assets) => {
@@ -43,7 +45,7 @@ export const copiarServicio = (aqui, assets) => {
   fs.writeFileSync(path.join(assets, 'api.js'), api);
   // Same words as the built pages, from one place.
   let niveles = fs.readFileSync(path.join(aqui, 'plantilla', 'niveles.js'), 'utf8');
-  for (const [marca, valor] of [['const TEXTOS = {};', `const TEXTOS = ${JSON.stringify(NIVELES)};`], ["const RAPIDA = '';", `const RAPIDA = ${JSON.stringify(CAMBIO_RAPIDO)};`]]) {
+  for (const [marca, valor] of [["const RAPIDA = '';", `const RAPIDA = ${JSON.stringify(CAMBIO_RAPIDO)};`]]) {
     if (!niveles.includes(marca)) throw new Error(`plantilla/niveles.js: no está ${marca}`);
     niveles = niveles.replace(marca, () => valor);
   }

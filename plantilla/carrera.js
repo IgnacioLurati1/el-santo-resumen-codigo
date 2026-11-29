@@ -106,7 +106,8 @@
       f.querySelector('select').value = propio;
       // A prerequisite with no tile in the plan cannot be marked, so it does not hold the subject back.
       const enPlan = (t) => numeros(t).filter((n) => porN.has(n));
-      const cursadas = enPlan(f.dataset.c).every((n) => porN.get(n));
+      // «En curso» ('e') is not a finished course yet: only regular or passed count.
+      const cursadas = enPlan(f.dataset.c).every((n) => porN.get(n) === 'c' || porN.get(n) === 'a');
       const aprobadas = enPlan(f.dataset.a).every((n) => porN.get(n) === 'a');
       // A subject no longer in the plan cannot be taken, whatever its old prerequisites say.
       const puede = f.querySelector('.c-puede');
@@ -114,8 +115,10 @@
     });
     const a = valores.filter((v) => v === 'a').length;
     const c = valores.filter((v) => v === 'c').length;
+    const e = valores.filter((v) => v === 'e').length;
+    const regulares = `${c} ${c === 1 ? 'regular' : 'regulares'}`;
     cuenta.hidden = !hayMarcas;
-    cuenta.textContent = `Llevás ${a} ${a === 1 ? 'aprobada' : 'aprobadas'} y ${c} ${c === 1 ? 'regular' : 'regulares'}.${ocultarAprobadas && a && !document.body.classList.contains('marcando') ? ' Las aprobadas están ocultas.' : ''}`;
+    cuenta.textContent = `Llevás ${a} ${a === 1 ? 'aprobada' : 'aprobadas'}${e ? `, ${regulares} y ${e} en curso` : ` y ${regulares}`}.${ocultarAprobadas && a && !document.body.classList.contains('marcando') ? ' Las aprobadas están ocultas.' : ''}`;
     const traido = leerSysacad();
     avisoSysacad.hidden = !traido;
     if (traido) textoSysacad.textContent = `Tus aprobadas y regulares llegaron de Sysacad el ${fechaCorta(traido.fecha)}. Lo que cambies a mano queda así.`;
@@ -258,7 +261,6 @@
     if (aprobadas.length) pide.push(`aprobadas ${aprobadas.map(nombre).join(', ')}`);
     partes.push(parrafo(pide.length ? `Para cursarla: ${pide.join('; ')}.` : 'No pide ninguna correlativa.'));
     if (habilita.length) partes.push(parrafo(`Habilita: ${habilita.map(nombre).join(', ')}.`));
-    if (f.dataset.niveles) partes.push(parrafo(`${f.dataset.niveles.split('\n').map((x) => x.replace(/\.\s*$/, '')).join('. ')}.`));
     if (f.dataset.votos) partes.push(parrafo(f.dataset.votos));
     ficha.replaceChildren(...partes);
   };

@@ -11,7 +11,7 @@
 }
 
 /* Shared: a wider sheet, a bigger title and the pen drawing of the page in the corner. */
-.seccion .s-hoja, .seccion .s-otras, .seccion .pie { max-width: 68rem; }
+.seccion .s-hoja { max-width: 68rem; }
 .seccion .s-hoja { position: relative; padding-top: clamp(2rem, 5vw, 4rem); }
 .seccion .s-hoja h1 { max-width: 15ch; margin-bottom: 1.1rem; font-size: clamp(2.3rem, 7vw, 4.6rem); line-height: .92; letter-spacing: -.035em; }
 .seccion .s-hoja .bajada { max-width: 50ch; font: 400 clamp(1.12rem, 1.6vw, 1.3rem)/1.55 var(--serif); }
@@ -181,6 +181,7 @@
 
 /* Notas del parche. One block per date; the kind of each change is a small outlined pill on the left, as in Super CVG. */
 .nv-fecha + .nv-fecha { margin-top: 2.4rem; }
+.nv-fecha h2 + .nv-cuando { margin: -.35rem 0 1rem; font: 600 .92rem/1.4 var(--sans); color: var(--tinta-suave); }
 .nv-lista { display: grid; gap: .75rem; max-width: 46rem; margin: 0; padding: 0; list-style: none; }
 .nv-lista li { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr); gap: .9rem; align-items: baseline; font: 400 1.04rem/1.55 var(--serif); color: var(--tinta); }
 .nv-tipo { justify-self: start; padding: .05rem .55rem; border: 1px solid currentColor; border-radius: 999px; font: 600 .85rem/1.5 var(--mano); }

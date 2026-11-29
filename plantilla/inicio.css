@@ -93,6 +93,9 @@ html[data-tema='noche']:not([data-contraste]) [data-aspecto='nota'] { --nota: co
 [data-tema='noche'] [data-aspecto='renglones'] { --margen: #fff; }
 [data-aspecto='renglones'] .in-tarjeta h3 { font-family: var(--mano); font-weight: 700; letter-spacing: 0; }
 
+/* Santo Libro: a gold bookmark ribbon hanging from the top edge. */
+[data-aspecto='libro'] .in-tarjeta::before { content: ''; position: absolute; top: -1px; right: 1.6rem; width: .9rem; height: 2.6rem; background: var(--resaltador-borde); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); }
+
 [data-contraste] .in-entrada[data-aspecto] .in-tarjeta { background-image: none; }
 [data-contraste] [data-aspecto='nota'] .in-tarjeta { background-color: var(--hoja); }
 [data-contraste] .in-entrada[data-aspecto]:not([data-aspecto='pieza']) .in-tarjeta::before { display: none; }
@@ -103,8 +106,6 @@ html[data-tema='noche']:not([data-contraste]) [data-aspecto='nota'] { --nota: co
   [data-aspecto='nota'] .in-tarjeta:hover { background-color: var(--nota-encima); border-color: var(--resaltador-borde); }
 }
 
-.in-secciones { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; max-width: 92rem; margin: 0 auto; padding: .5rem clamp(.9rem, 4vw, 3.2rem) 3rem; font: 500 1rem var(--sans); }
-.in-secciones a { display: inline-block; padding-block: .2rem; color: var(--tinta); text-underline-offset: .22em; }
 
 @media (max-width: 52rem) {
   .in-heroe { grid-template-rows: auto 23rem; align-items: start; min-height: 0; padding-bottom: 0; }

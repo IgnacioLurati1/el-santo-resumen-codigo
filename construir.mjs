@@ -1,7 +1,7 @@
 // Builds the static study pages of one subject: source Markdown and JSON in, plain HTML out.
 // Output has no inline scripts or event attributes, so it passes the site's CSP check.
 //   node construir.mjs <fuente/materia> <salida>
-import { CAMBIO_RAPIDO, NIVELES, PASADA, TIPOS_CON_NIVEL, esRapida, leerNiveles, leerPasadas, nivelDe } from './niveles.mjs';
+import { CAMBIO_RAPIDO, PASADA, TIPOS_CON_NIVEL, esRapida, leerNiveles, leerPasadas } from './niveles.mjs';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -321,7 +321,7 @@ ${estudio ? `<script src="${materia.assets}/voz.js" defer></script>
 <script src="${materia.assets}/w.js" defer></script>
 ` : ''}${conInteractivos ? `<script src="interactivos.js" defer></script>
 ` : ''}<script src="buscar.js" defer></script>
-${scriptsServicio(materia.assets, ['cuenta', ...(cuerpo.includes('<figure') ? ['diagrama'] : []), ...(cuerpo.includes('data-estrellas-materia') ? ['estrellas'] : []), ...(cuerpo.includes('class="nivel" data-nivel') ? ['niveles'] : []), ...(reportable ? ['reportar'] : []), ...(cuerpo.includes('class="em-votos"') ? ['propuesta'] : [])])}
+${scriptsServicio(materia.assets, ['cuenta', ...(cuerpo.includes('<figure') ? ['diagrama'] : []), ...(cuerpo.includes('data-estrellas-materia') ? ['estrellas'] : []), ...(cuerpo.includes('data-marcas-materia') ? ['niveles'] : []), ...(reportable ? ['reportar'] : []), ...(cuerpo.includes('class="em-votos"') ? ['propuesta'] : [])])}
 </head>
 <body data-materia="${materia.slug}" data-pagina="${pagina}">
 <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -689,10 +689,9 @@ const conEstrellas = (html) => {
   if (html.includes('</h1>')) return html.replace('</h1>', () => `</h1>${ESTRELLAS}`);
   return ESTRELLAS + html;
 };
-const marcasNivel = (p) => {
-  const nivel = nivelDe(niveles, materia.slug, p.id);
-  return `<p class="nivel" data-nivel="${nivel}">${esc(NIVELES[nivel].texto)}</p>${esRapida(niveles, materia.slug) ? `<p class="nivel nivel-rapido" data-rapida="1">${esc(CAMBIO_RAPIDO)}</p>` : ''}${esPasada ? `<p class="nivel nivel-rapido">${esc(PASADA)}</p>` : ''}`;
-};
+// The marks of the subject: «Cambio rápido» (niveles.js keeps it up to date from the service) and «Materia del pasado».
+const marcasNivel = () =>
+  `<div class="marcas-materia" data-marcas-materia>${esRapida(niveles, materia.slug) ? `<p class="nivel nivel-rapido" data-rapida="1">${esc(CAMBIO_RAPIDO)}</p>` : ''}${esPasada ? `<p class="nivel nivel-rapido">${esc(PASADA)}</p>` : ''}</div>`
 
 // ----- The whole subject in PDF: pdf.html gathers the summary and its parts on clean sheets, and the browser saves
 // it from its print window. No quizzes, exercise lists, proposals or emergency page. Each part's ids get its prefix
@@ -720,7 +719,7 @@ function partePdf(p, html) {
     .replace(/\sloading="lazy"/g, '');
   if (valeViejo ? p.tipo === 'inicio' : /class="viejo"/.test(h)) h = conAviso(h);
   if (materia.teoriaDeAlumnos === true) h = conAvisoAlumnos(h);
-  h = conNivel(h, marcasNivel(p));
+  h = conNivel(h, marcasNivel());
   return `<section class="pdf-parte" id="pdf-${p.id}" data-pagina="${esc(p.archivo.replace(/\.html$/, ''))}" aria-label="${esc(p.nombre)}"><p class="pdf-de">${esc(materia.nombre)}</p>${h}</section>`;
 }
 
@@ -841,7 +840,7 @@ ${BOTON_REPASO}
   }
   if (valeViejo ? ['inicio', 'ejercicios'].includes(p.tipo) : /class="viejo"/.test(cuerpoHtml)) cuerpoHtml = conAviso(cuerpoHtml);
   if (materia.teoriaDeAlumnos === true && p.tipo !== 'ejercicios') cuerpoHtml = conAvisoAlumnos(cuerpoHtml);
-  if (TIPOS_CON_NIVEL.includes(p.tipo)) cuerpoHtml = conNivel(cuerpoHtml, marcasNivel(p));
+  if (TIPOS_CON_NIVEL.includes(p.tipo)) cuerpoHtml = conNivel(cuerpoHtml, marcasNivel());
   if (p.tipo === 'inicio') {
     const cae = seccionCae(false);
     const rendir = seccionRendir();
@@ -887,7 +886,7 @@ fs.writeFileSync(path.join(destino, 'buscar.js'), `window.UTN_BUSCAR=${JSON.stri
 const assets = path.join(salida, '_');
 fs.mkdirSync(path.join(assets, 'katex'), { recursive: true });
 copiarServicio(aqui, assets);
-for (const f of ['utn.css', 'utn.js', 'tema.js', 'piezas.js', 'editar.js', 'ajustes.js', 'menu.js', 'expr.js', 'w.js', 'w.css', 'pdf.css', 'pdf.js', 'sin-internet.js', 'examen.js', 'voz.js', 'senaladores.js', 'indice.js']) fs.copyFileSync(path.join(aqui, 'plantilla', f), path.join(assets, f));
+for (const f of ['utn.css', 'utn.js', 'tema.js', 'piezas.js', 'editar.js', 'ajustes.js', 'menu.js', 'anuncio.css', 'libro-anuncio.webp', 'expr.js', 'w.js', 'w.css', 'pdf.css', 'pdf.js', 'sin-internet.js', 'examen.js', 'voz.js', 'senaladores.js', 'indice.js']) fs.copyFileSync(path.join(aqui, 'plantilla', f), path.join(assets, f));
 fs.cpSync(path.join(aqui, 'plantilla', 'three'), path.join(assets, 'three'), { recursive: true });
 const katexDist = path.dirname(createRequire(import.meta.url).resolve('katex/dist/katex.min.css'));
 fs.copyFileSync(path.join(katexDist, 'katex.min.css'), path.join(assets, 'katex', 'katex.min.css'));

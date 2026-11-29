@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pieConAviso } from './aviso.mjs';
 import { banda, botonCuenta, botonesEmergencia, scriptsServicio } from './servicio.mjs';
-import { botonMenu, entradasInicio, enlace, filaEnlaces, menu, vistaPrevia } from './sitio.mjs';
+import { botonMenu, entradasInicio, enlace, menu, vistaPrevia } from './sitio.mjs';
 import { icono as dibujo } from './iconos.mjs';
 import { TIPOS_CON_NIVEL } from './niveles.mjs';
 
@@ -111,7 +111,6 @@ ${menu({ actual: 'index.html' })}
 <h2 id="inQue" class="vh">Qué hay</h2>
 ${grupos(entradas).map((g) => `<ul class="in-grilla${g.par ? ' in-par' : ''}">${g.items.map(tarjeta).join('')}</ul>`).join('\n')}
 </section>
-<nav class="in-secciones" aria-label="Más información">${filaEnlaces()}</nav>
 </main>
 ${pieConAviso('Una iniciativa de <a href="https://lutastudios.com/">Luta Studios</a>.')}
 </body>

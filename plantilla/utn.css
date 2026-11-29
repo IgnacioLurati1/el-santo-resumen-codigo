@@ -1163,9 +1163,13 @@ html:not([data-tema='noche']) .acc-rango { display: none; }
 .solo .hoja > :not(.sec, h1, .bajada, .aviso-cambios, .aviso-viejo) { display: none; }
 .solo .hoja > .sec.sin-tomado { display: none; }
 
-.pie { max-width: 88rem; margin: 0 auto; padding: 0 clamp(.8rem, 2.5vw, 1.6rem) 2.5rem; font: 400 .85rem/1.45 var(--sans); color: var(--tinta-suave); }
-.pie p { max-width: 60ch; margin: 0; background: var(--papel); }
-.aviso-final { --borde-x: max(clamp(.8rem, 2.5vw, 1.6rem), calc((100% - 88rem) / 2 + clamp(.8rem, 2.5vw, 1.6rem))); margin: 0; padding: 1.1rem max(1rem, calc(100% - var(--borde-x) - 46rem)) 2.5rem var(--borde-x); font: 400 .9rem/1.55 var(--sans); color: var(--tinta); background: var(--papel); }
+/* The footer sits at the bottom of the window even when the page is short. */
+body:has(> footer) { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+/* In a column, a centered child would shrink to its content: each one keeps the full width, like in a normal page. */
+body:has(> footer) > :where(header, main, nav, footer, .marco) { flex-shrink: 0; width: 100%; }
+body > footer { --borde-x: max(clamp(.8rem, 2.5vw, 1.6rem), calc((100% - 88rem) / 2 + clamp(.8rem, 2.5vw, 1.6rem))); margin-top: auto; background: var(--papel); }
+.aviso-final { margin: 0; padding: 1.1rem max(1rem, calc(100% - var(--borde-x) - 46rem)) .9rem var(--borde-x); font: 400 .9rem/1.55 var(--sans); color: var(--tinta); }
+.pie { margin: 0; padding: 0 1rem max(2.5rem, calc(1rem + env(safe-area-inset-bottom))) var(--borde-x); font: 400 .85rem/1.45 var(--sans); color: var(--tinta-suave); }
 
 @media (max-width: 58rem) {
   .marco { grid-template-columns: minmax(0, 1fr); padding-top: .5rem; }
@@ -1234,9 +1238,7 @@ html:not([data-tema='noche']) .acc-rango { display: none; }
 .alumnos > :last-child { margin-bottom: 0; }
 .sol-prosa pre.codigo, .sol-prosa pre.codigo code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .nivel { max-width: 62ch; margin: 0 0 .7rem; padding: .35rem .7rem; font: 500 .92rem/1.45 var(--sans); color: var(--tinta); border-left: 3px solid var(--borde-control); }
-.nivel[data-nivel='fuerte'] { border-left-color: var(--bien); }
-.nivel[data-nivel='debil'] { border-left-color: var(--mal); }
-.nivel[data-nivel='no-juzgado'] { color: var(--tinta-suave); border-left-style: dotted; }
+.marcas-materia:empty { display: none; }
 .nivel-rapido { border-left-color: var(--rosa-borde); border-left-style: dashed; }
 .ej-texto { overflow-wrap: anywhere; }
 

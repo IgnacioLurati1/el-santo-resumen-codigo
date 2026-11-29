@@ -416,18 +416,29 @@ export async function armar(caja) {
     hojas.instanceMatrix.needsUpdate = true;
   };
 
+  // The notebook itself is a link too: to El Santo Libro, the guest book of the 10,000 visits.
+  const LIBRO = -2;
   const mostrarFicha = () => {
-    if (elegida < 0) {
+    if (elegida === LIBRO) {
+      fichaNombre.textContent = 'El Santo Libro';
+      fichaAnio.textContent = '10.000 visitas';
+      ficha.href = 'libro.html';
+      ficha.setAttribute('aria-label', 'Abrir El Santo Libro');
+      v.set(0, ALTO / 2, 0).applyMatrix4(libro.matrixWorld).project(camara);
+    }
+    if (elegida === -1) {
       ficha.hidden = true;
       return;
     }
-    const m = materias[elegida];
-    fichaNombre.textContent = m.n;
-    fichaAnio.textContent = anioDe(m.a);
-    ficha.href = `${m.s}/index.html`;
-    ficha.setAttribute('aria-label', `Abrir ${m.n}`);
-    hojas.getMatrixAt(elegida, m4);
-    v.setFromMatrixPosition(m4).applyMatrix4(hojas.matrixWorld).project(camara);
+    if (elegida >= 0) {
+      const m = materias[elegida];
+      fichaNombre.textContent = m.n;
+      fichaAnio.textContent = anioDe(m.a);
+      ficha.href = `${m.s}/index.html`;
+      ficha.setAttribute('aria-label', `Abrir ${m.n}`);
+      hojas.getMatrixAt(elegida, m4);
+      v.setFromMatrixPosition(m4).applyMatrix4(hojas.matrixWorld).project(camara);
+    }
     const cr = caja.getBoundingClientRect();
     const hr = heroe.getBoundingClientRect();
     const x = cr.left - hr.left + ((v.x + 1) / 2) * medida.ancho;
@@ -443,7 +454,7 @@ export async function armar(caja) {
     elegida = i;
     if (i >= 0) hojas.setColorAt(i, RESALTADO);
     hojas.instanceColor.needsUpdate = true;
-    lienzoGl.style.cursor = i >= 0 && !fijada ? 'pointer' : '';
+    lienzoGl.style.cursor = i !== -1 && !fijada ? 'pointer' : '';
     pedir();
   };
 
@@ -453,7 +464,10 @@ export async function armar(caja) {
     const r = lienzoGl.getBoundingClientRect();
     puntero.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     rayo.setFromCamera(puntero, camara);
-    return rayo.intersectObject(hojas)[0]?.instanceId ?? -1;
+    const hoja = rayo.intersectObject(hojas)[0];
+    const delLibro = rayo.intersectObjects([bloque, hojaA, pila], false)[0];
+    if (delLibro && (!hoja || delLibro.distance < hoja.distance)) return LIBRO;
+    return hoja?.instanceId ?? -1;
   };
 
   // Dragging sideways turns everything. Up and down stays for the page's scroll on a phone.
@@ -488,10 +502,11 @@ export async function armar(caja) {
     const i = tocada(e);
     if (e.pointerType === 'mouse') {
       if (i >= 0) location.href = `${materias[i].s}/index.html`;
+      else if (i === LIBRO) location.href = 'libro.html';
       return;
     }
     // On a touch screen the first tap shows the subject, and its card is the link.
-    fijada = i >= 0;
+    fijada = i !== -1;
     elegir(i);
   };
   lienzoGl.addEventListener('pointerup', soltar);

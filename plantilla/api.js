@@ -3,6 +3,7 @@
 (() => {
   const BASE = '';
   const CLAVE = '';
+  const GOOGLE = '';
   const SESION = 'utn:sesion';
   const DOMINIO_CUENTAS = 'cuentas.lutastudios.com';
 
@@ -84,6 +85,71 @@
   const salir = () => {
     guardarSesion(null);
     avisarSesion();
+  };
+
+  // Google (027). No Google script runs here: Google answers in a small window of this same site (ingresar.html, the
+  // implicit flow with an ID token), which hands the token over a BroadcastChannel and closes. Google cuts the link to
+  // the window, so its closing cannot be watched: whoever waits offers a way to cancel (`signal`).
+  const VUELTA = new URL('../ingresar.html', document.currentScript?.src || new URL('_/api.js', location.href).href).href;
+  const azar = () => {
+    let bin = '';
+    for (const x of crypto.getRandomValues(new Uint8Array(24))) bin += String.fromCharCode(x);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  };
+  const pedirGoogle = ({ signal } = {}) =>
+    new Promise((listo) => {
+      if (!GOOGLE || typeof BroadcastChannel !== 'function') {
+        listo({ ok: false, error: 'sin-google' });
+        return;
+      }
+      const nonce = azar();
+      const estado = azar();
+      const u = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+      Object.entries({ client_id: GOOGLE, redirect_uri: VUELTA, response_type: 'id_token', scope: 'openid', nonce, state: estado, prompt: 'select_account' }).forEach(([k, v]) => u.searchParams.set(k, v));
+      const canal = new BroadcastChannel('utn:google');
+      const fin = (r) => {
+        canal.close();
+        signal?.removeEventListener('abort', cancelar);
+        listo(r);
+      };
+      const cancelar = () => fin({ ok: false, error: 'cancelado' });
+      canal.onmessage = (e) => {
+        if (e.data?.estado !== estado) return;
+        fin(e.data.token ? { ok: true, token: e.data.token, nonce } : { ok: false, error: 'cancelado' });
+      };
+      signal?.addEventListener('abort', cancelar);
+      const ancho = 480;
+      const alto = 640;
+      const ventana = window.open(u.href, 'utn-google', `popup,width=${ancho},height=${alto},left=${Math.max(0, screenX + (outerWidth - ancho) / 2)},top=${Math.max(0, screenY + (outerHeight - alto) / 2)}`);
+      if (!ventana) fin({ ok: false, error: 'ventana' });
+    });
+  // The service hands a one-time sign-in; Auth trades it for a session, the same kind as with a password.
+  const conEnlace = async (enlace, usuario) => {
+    if (!CLAVE || !enlace) return { ok: false, status: 503, datos: null };
+    try {
+      const r = await fetch(`${new URL(BASE).origin}/auth/v1/verify`, {
+        method: 'POST',
+        credentials: 'omit',
+        headers: { apikey: CLAVE, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'magiclink', token_hash: enlace }),
+        signal: AbortSignal.timeout(12000),
+      });
+      const datos = await r.json().catch(() => null);
+      if (!r.ok || !datos?.access_token) return { ok: false, status: r.status || 503, datos: null };
+      guardarSesion(armarSesion(datos, usuario));
+      avisarSesion();
+      return { ok: true, status: 200, datos: { usuario } };
+    } catch {
+      return { ok: false, status: 0, datos: null };
+    }
+  };
+  // With the token from pedirGoogle: in, or `nuevo` when that Google account has no account here yet.
+  const ingresarConGoogle = async ({ token, nonce }) => {
+    const r = await pedir('google', { json: { token, nonce } });
+    if (!r.ok) return r;
+    if (r.datos?.nuevo) return { ok: true, nuevo: true };
+    if (!r.datos?.enlace) return { ok: false, status: 503 };
+    return conEnlace(r.datos.enlace, r.datos.usuario);
   };
 
   // A single renewal at a time. Another tab may have renewed first, so storage is read again before asking.
@@ -201,5 +267,5 @@
   const SIN_TEXTO = { filtro: 'El servicio no recibió el pedido. Probá de nuevo en un rato.' };
   const usuario = () => leerSesion()?.usuario || '';
 
-  window.UTN_SERVICIO = { hay: Boolean(BASE), url, pedir, pedirTexto, refrescar, mensaje, usuario, ingresar, salir, SIN_TEXTO };
+  window.UTN_SERVICIO = { hay: Boolean(BASE), url, pedir, pedirTexto, refrescar, mensaje, usuario, ingresar, salir, SIN_TEXTO, google: Boolean(GOOGLE && CLAVE && BASE), pedirGoogle, ingresarConGoogle, conEnlace };
 })();

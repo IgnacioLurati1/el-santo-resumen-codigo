@@ -58,16 +58,17 @@
     return { estados, sueltas };
   }
 
-  /** The state that shows: what was marked by hand ('x' is «sin cursar» on purpose), or else what Sysacad says. */
+  /** The state that shows: what was marked by hand ('x' is «sin cursar» on purpose, 'e' is «en curso», which only the
+   * hand sets), or else what Sysacad says. */
   const efectivo = (manual, sysacad, slug) => {
     const propio = manual?.[slug];
     if (propio === 'x') return '';
-    if (propio === 'a' || propio === 'c') return propio;
+    if (propio === 'a' || propio === 'c' || propio === 'e') return propio;
     const traido = sysacad?.[slug];
     return traido === 'a' || traido === 'c' ? traido : '';
   };
 
-  /** What to keep by hand after choosing `valor` ('' 'c' 'a'): nothing if it is what Sysacad says, so Sysacad keeps it
+  /** What to keep by hand after choosing `valor` ('' 'e' 'c' 'a'): nothing if it is what Sysacad says, so Sysacad keeps it
    * up to date. Returns the new value to store, or null to drop it. */
   const aGuardar = (valor, sysacad, slug) => {
     const traido = sysacad?.[slug] ?? '';
