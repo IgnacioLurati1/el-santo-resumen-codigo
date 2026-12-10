@@ -35,7 +35,7 @@ const VINCULO_CVG = [
 
 // Pages with their own look, in plantilla/paginas.css: the notebook of the home page instead of plain text.
 const CON_ESTILO = ['sysacad-lindo.html', 'privacidad.html', 'agradecimientos.html', 'novedades.html'];
-const SCRIPTS = { 'ingresar.html': ['cuenta'], 'banco.html': ['cuenta', 'estrellas', 'banco'], 'subir.html': ['cuenta', 'estrellas', 'banco'], 'mis-resumenes.html': ['cuenta', 'estrellas', 'banco', 'mis'], 'consejos.html': ['cuenta', 'estrellas', 'consejos'], 'crear.html': ['piezas', 'crear'], 'libro.html': ['libro-hoja', 'libro'] };
+const SCRIPTS = { 'ingresar.html': ['cuenta'], 'banco.html': ['cuenta', 'estrellas', 'banco', 'consultron'], 'subir.html': ['cuenta', 'estrellas', 'banco'], 'mis-resumenes.html': ['cuenta', 'estrellas', 'banco', 'mis'], 'consejos.html': ['cuenta', 'estrellas', 'consejos'], 'crear.html': ['piezas', 'crear'], 'libro.html': ['libro-hoja', 'libro'] };
 // Stylesheets of a single page.
 const CSS_PROPIO = { 'libro.html': 'libro', 'consejos.html': 'consejos', 'ingresar.html': 'asistencia' };
 // Pages that are a whole window, like a game: no site bar, no menu, no footer, no scroll. The title stays for screen readers.
@@ -299,7 +299,7 @@ ${novedades.map((n) => `<section class="s-bloque nv-fecha" aria-labelledby="nv${
   // Each part has its id for the index that sits on the left on wide screens.
   const PARTES_PRIVACIDAD = [['pvCuenta', 'Tu cuenta'], ['pvDatos', 'Qué se guarda y para qué'], ['pvPlazos', 'Cuánto tiempo'], ['pvQuien', 'Quién lo guarda'], ['pvBorrar', 'Cómo borrar tu cuenta o sacar algo']];
   const parte = (i, clase = '') => `<section class="s-bloque pv-parte${clase}" id="${PARTES_PRIVACIDAD[i][0]}" aria-labelledby="${PARTES_PRIVACIDAD[i][0]}T"><h2 id="${PARTES_PRIVACIDAD[i][0]}T">${PARTES_PRIVACIDAD[i][1]}</h2>`;
-  const privacidadHtml = `<p class="bajada">Qué se guarda, para qué y cómo pedir que lo saquemos. <span class="pv-fecha">Actualizada el 29/11/2026.</span></p>
+  const privacidadHtml = `<p class="bajada">Qué se guarda, para qué y cómo pedir que lo saquemos. <span class="pv-fecha">Actualizada el 10/12/2026.</span></p>
 ${icono('candado', 'pg-dibujo')}
 <div class="pv-marco">
 <nav class="pv-indice" aria-label="Partes de esta página"><ul>${PARTES_PRIVACIDAD.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join('')}</ul></nav>
@@ -314,8 +314,10 @@ ${parte(1)}
 <li><b>Tu cuenta de Google, si entrás con ella.</b> Un hash de su número, que no se puede volver atrás. Ni el mail ni el nombre.</li>
 <li><b>Votos, me gusta, comentarios, consejos y denuncias.</b> Quedan atados a tu cuenta, para que cada cuenta vote o marque que le gusta una sola vez y puedas borrar lo tuyo. También los votos y comentarios sobre las propuestas de respuesta.</li>
 <li><b>Reportes de errores.</b> Lo que escribís, en qué parte del resumen y qué cuenta lo mandó, para poder corregirlo. Si te respondemos, la respuesta queda con el reporte y la ves con tu cuenta.</li>
+<li><b>Tus avisos.</b> Cuando comentan un resumen tuyo o se abre cierta cantidad de veces, queda un aviso en tu cuenta. Lo ves solo vos, en la campana del sitio. No llega por mail ni a ningún otro lado.</li>
 <li><b>Tu progreso, si tenés cuenta.</b> El mapa de la carrera, lo que marcaste como hecho, las preguntas que erraste, tus simulacros, tus señaladores, tus cambios a los resúmenes y el resumen que estás armando. Se guarda en tu cuenta para que lo veas en cualquier dispositivo. No se publica ni se muestra a nadie.</li>
 <li><b>Lo que trae Sysacad Lindo, si lo vinculás.</b> Qué materias aprobaste y cuáles tenés regulares, sin notas. La extensión lo pasa dentro de tu navegador. Queda ahí y, si tenés cuenta, viaja con tu progreso.</li>
+<li id="consultron"><b>Lo que le preguntás a Consultron.</b> Tu pregunta, lo último que hablaron y las partes del resumen abierto que hacen falta van a Gemini, de Google, para armar la respuesta. Si Gemini no puede, van a Groq. Con el plan gratis que usamos, Google puede usarlos para mejorar sus productos. Pasan por nuestro servicio, que no los guarda. Para contar tus 15 preguntas por día se guarda, durante 2 días, un número al azar de tu navegador que no dice quién sos.</li>
 <li><b>Lo que mandás a Super CVG.</b> La lista de resúmenes del banco que mandaste. Si vinculás tu cuenta, Super CVG ve esa lista y los resúmenes que subiste, y nada más. Para vincular se usa un código de un solo uso. Super CVG recibe una llave que solo sirve para ver esas listas, sacar algo de lo que mandaste y desvincular. El código y la llave se guardan cifrados. De la llave se anota la última vez que se usó, que ves en Tu cuenta.</li>
 <li><b>Resúmenes que subís.</b> El archivo, su título, sus etiquetas, la materia, la instancia y qué cuenta lo subió. De un HTML, un Word o un PowerPoint se guarda además su texto, para moderarlo, para buscar dentro del banco y para mostrar cómo empieza. De un PDF se guarda el texto de sus dos primeras páginas, para buscar y para mostrar cómo empieza. De un enlace de Google se guarda solo qué documento es. Ese documento sigue en Google y su dueño lo puede cambiar.</li>
 <li><b>Revisión de lo subido.</b> Cada archivo se revisa al subirlo y se rechaza si trae macros, partes que se ejecutan solas o enlaces que cargan algo de afuera. El HTML se muestra limpio, sin scripts, y aislado del resto del sitio. Si trae scripts, se guarda también tal cual llegó. Esos scripts corren solo si los revisamos y los dejamos andar, en otra dirección, sin conexión y sin acceso a tu cuenta.</li>
@@ -323,11 +325,12 @@ ${parte(1)}
 <li><b>Lo que buscás en el banco.</b> Se usa para responder y no se guarda en ningún lado.</li>
 <li><b>Un hash de tu IP.</b> Nunca la IP. Sirve solo para el tope de cuentas nuevas por día y para frenar abusos.</li>
 <li><b>Contadores de visitas.</b> Cuántos equipos vieron cada página y cuántas veces se bajó Sysacad Lindo, sumado por día, sin IP, sin cookies y sin identificar a nadie. Cada equipo cuenta una sola vez por página y por día. Para eso tu navegador anota qué páginas viste hoy y lo borra al día siguiente. Si tu navegador tiene prendido Global Privacy Control, no se cuenta nada. De cada resumen se cuenta cuántas veces se leyó y cuántas se bajó, sin saber quién.</li>
-<li><b>Lo que queda en tu navegador.</b> Tu sesión, el tema, los ajustes de accesibilidad y las materias que guardás para leer sin internet, que no se guardan en ningún servidor. Sin cuenta, también tu progreso y el resumen que estás armando. Si compartís por link un resumen armado, el resumen va dentro del link y no llega a este sitio. También queda una copia de las estrellas y los niveles de las materias, que se renueva cada 10 minutos.</li>
+<li><b>Lo que queda en tu navegador.</b> Tu sesión, tus últimos avisos, el tema, los ajustes de accesibilidad, las materias que guardás para leer sin internet y qué resúmenes del banco ya leíste, que no se guardan en ningún servidor. Con eso, cada resumen suma una sola visualización por navegador. Sin cuenta, también tu progreso y el resumen que estás armando. Si compartís por link un resumen armado, el resumen va dentro del link y no llega a este sitio. También queda una copia de las estrellas y los niveles de las materias, que se renueva cada 10 minutos.</li>
 </ul></section>
 ${parte(2)}
 <ul class="pv-plazos">
 <li>La cuenta, su cuenta de Google, sus votos, sus me gusta, sus comentarios y tu progreso guardado, hasta que borres la cuenta. Se borran con ella.</li>
+<li>Los avisos, 60 días. Antes, si borrás la cuenta o el resumen.</li>
 <li>Al salir de tu cuenta, tu progreso se borra de ese navegador y sigue en la cuenta.</li>
 <li>Lo que mandaste a Super CVG queda hasta que lo saques, y el vínculo hasta que lo desvincules. El código, la llave y la lista se borran con la cuenta.</li>
 <li>Los resúmenes que nadie aprobó se borran a los 60 días.</li>

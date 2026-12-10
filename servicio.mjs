@@ -14,9 +14,10 @@ export const botonesEmergencia = (clase) => `<button type="button" class="${clas
 export const botonCuenta = (clase) => `<button type="button" class="${clase}" data-cuenta hidden>Ingresar</button>`;
 
 // progreso.js goes right after api.js on every page: it keeps the progress of a signed-in account in step (012).
-export const scriptsServicio = (assets, extras = []) => ['api', 'progreso', 'uso', 'emergencia', ...extras].map((s) => `<script src="${assets}/${s}.js" defer></script>`).join('\n');
+// avisos.js (029) goes wherever cuenta.js goes: the bell sits before the account button.
+export const scriptsServicio = (assets, extras = []) => ['api', 'progreso', 'uso', 'emergencia', ...extras, ...(extras.includes('cuenta') ? ['avisos'] : [])].map((s) => `<script src="${assets}/${s}.js" defer></script>`).join('\n');
 
-const COMPARTIDOS = ['progreso.js', 'uso.js', 'emergencia.js', 'cuenta.js', 'asistencia.css', 'asistencia-qr.svg', 'google-vuelta.js', 'estrellas.js', 'banco.js', 'mis.js', 'reportar.js', 'propuesta.js', 'diagrama.js', 'consejos.js', 'crear.js'];
+const COMPARTIDOS = ['progreso.js', 'uso.js', 'emergencia.js', 'cuenta.js', 'avisos.js', 'asistencia.css', 'asistencia-qr.svg', 'google-vuelta.js', 'estrellas.js', 'banco.js', 'mis.js', 'reportar.js', 'propuesta.js', 'diagrama.js', 'consejos.js', 'crear.js', 'consultron.js', 'consultron.css'];
 
 // The service address and its publishable key are decided at build time. Each one is a single constant.
 const delArmado = () => {

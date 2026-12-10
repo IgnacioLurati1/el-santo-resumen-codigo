@@ -21,3 +21,4 @@ keep their own licenses.
 | highlight.js | 11.12.0 | BSD-3-Clause |
 | katex | 0.19.1 | MIT |
 | marked | 15.0.12 | MIT |
+| pdfjs-dist | 6.5.438 | Apache-2.0 |

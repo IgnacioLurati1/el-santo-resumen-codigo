@@ -159,7 +159,7 @@ a.c-nom:focus-visible::before { outline: 2.5px solid var(--tinta); outline-offse
 .ba-campo select, .ba-campo input[type='text'], .ba-campo input[type='file'], .ba-form-com select, .ba-form-com textarea, .ba-form-chico select, .ba-form-chico input { width: 100%; padding: .48rem .6rem; font: 400 1rem var(--sans); color: var(--tinta); background: var(--lapiz); border: 1.5px solid var(--borde-control); border-radius: 6px; }
 .ba-campo [aria-invalid='true'] { border-color: var(--mal); }
 .ba-ir { display: inline-block; text-decoration: none; }
-.b-pri.ba-bajar { display: inline-block; text-align: center; text-decoration: none; }
+.b-pri.ba-bajar, a.b-sec.ba-bajar { display: inline-block; text-align: center; text-decoration: none; }
 .ba-cuenta { margin: 0 0 .4rem; font: 400 .9rem var(--sans); color: var(--tinta-suave); }
 .ba-cuenta:empty { display: none; }
 .ba-falla { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: 0 0 1rem; padding: .6rem .8rem; font: 400 .98rem/1.45 var(--sans); border-left: 4px solid var(--rosa-borde); background: var(--ojo-fondo); }
@@ -196,6 +196,30 @@ a.c-nom:focus-visible::before { outline: 2.5px solid var(--tinta); outline-offse
 .ba-previa .ba-ayuda { margin: 0; }
 .ba-previa iframe { display: block; width: 100%; height: min(60vh, 34rem); background: #fff; border: 1.5px solid var(--borde-control); border-radius: 4px; }
 .ba-lector-botones { display: flex; flex-wrap: wrap; gap: .4rem; }
+/* The bank's own PDF reader (lectorPdf in banco.js): a bar with the page and the zoom, the pages one under the other
+   inside their own scroll, each drawn on a canvas with its invisible text over it (pdf.js's text layer). */
+.ba-pdf { justify-items: stretch; }
+.ba-pdf-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .8rem; }
+.ba-pdf-pagina { margin: 0; font: 500 .94rem/1.3 var(--sans); color: var(--tinta); font-variant-numeric: tabular-nums lining-nums; }
+.ba-pdf-zooms { display: flex; align-items: center; gap: .35rem; }
+.ba-pdf-zoom { min-width: 2.75rem; min-height: 2.75rem; font-size: 1.15rem; line-height: 1; }
+.ba-pdf-zoom[aria-disabled='true'] { opacity: .45; cursor: default; }
+.ba-pdf-nivel { min-width: 3.4rem; text-align: center; font: 500 .9rem var(--sans); color: var(--tinta-suave); font-variant-numeric: tabular-nums lining-nums; }
+.ba-pdf-hojas { position: relative; display: flex; flex-direction: column; align-items: safe center; gap: .75rem; height: min(75vh, 48rem); height: min(75dvh, 48rem); padding: .75rem; overflow: auto; overscroll-behavior: contain; background: var(--cuadro, #dfe5ee); border: 1.5px solid var(--borde-control); border-radius: 4px; }
+.ba-pdf-hoja { --scale-round-x: 1px; --scale-round-y: 1px; position: relative; flex: none; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .18); }
+.ba-pdf-hoja canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ba-pdf:fullscreen .ba-pdf-hojas, .ba-pdf.ba-completa .ba-pdf-hojas { flex: 1 1 auto; height: auto; min-height: 0; }
+/* pdf.js's text layer, from its pdf_viewer.css: the text is there to select and read aloud, never seen. */
+.ba-pdf .textLayer { position: absolute; inset: 0; overflow: clip; opacity: 1; line-height: 1; text-align: initial; letter-spacing: normal; word-spacing: normal; text-size-adjust: none; forced-color-adjust: none; transform-origin: 0 0; z-index: 0;
+  --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
+.ba-pdf .textLayer :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; user-select: text; }
+.ba-pdf .textLayer > :not(.markedContent), .ba-pdf .textLayer .markedContent span:not(.markedContent) { z-index: 1; --font-height: 0; font-size: calc(var(--text-scale-factor) * var(--font-height)); --scale-x: 1; --rotate: 0deg; transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)); }
+.ba-pdf .textLayer .markedContent { display: contents; }
+.ba-pdf .textLayer span[role='img'] { user-select: none; cursor: default; }
+.ba-pdf .textLayer ::selection { background: rgb(0 0 255 / .25); background: color-mix(in srgb, AccentColor, transparent 50%); color: transparent; }
+.ba-pdf .textLayer br::selection { background: transparent; }
+.ba-pdf .textLayer .endOfContent { display: block; position: absolute; inset: 100% 0 0; z-index: 0; cursor: default; user-select: none; }
+.ba-pdf .textLayer.selecting .endOfContent { top: 0; }
 /* Full screen (botonCompleta in banco.js): the box fills the screen and the page or the text takes all the room
    left by the buttons. .ba-completa is the same over the window, where the browser has no full screen. */
 .ba-lector:fullscreen, .ba-previa:fullscreen, .ba-vista:fullscreen, .ba-completa { display: flex; flex-direction: column; align-items: stretch; gap: .5rem; margin: 0; padding: .75rem; background: var(--papel); overflow: auto; animation: none; }

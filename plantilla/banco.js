@@ -911,16 +911,62 @@
     marco.src = VISOR;
     return soltar;
   };
+  // A reading counts once per browser: the summaries this browser already read are kept here (the newest 500) and asked
+  // for again with `contar=0`, so the views of a summary are close to the people who read it.
+  const LEIDOS = 'utn-leidos';
+  const leidos = () => {
+    try {
+      const l = JSON.parse(localStorage.getItem(LEIDOS));
+      return Array.isArray(l) ? l : [];
+    } catch {
+      return [];
+    }
+  };
+  const lectura = (id) => (leidos().includes(id) ? { contar: '0' } : {});
+  const leido = (id) => {
+    try {
+      localStorage.setItem(LEIDOS, JSON.stringify([...leidos().filter((x) => x !== id), id].slice(-500)));
+    } catch {
+      /* Without storage, each reading counts. */
+    }
+  };
   // Its original only where the service says its scripts run; anything else, the cleaned copy as always. The service
   // counts a reading, or a download when it is `para` saving it.
   const leerHtml = async (r, para) => {
-    const cuenta = para ? { para } : {};
+    const cuenta = para ? { para } : lectura(r.id);
     if (r.js) {
       const original = await S.pedirTexto('ver', { id: r.id, js: 1, ...cuenta });
       if (original.ok) return { ...original, js: true };
     }
     const limpio = await S.pedirTexto('ver', { id: r.id, ...cuenta });
     return limpio.ok ? { ...limpio, texto: await armarHtml(limpio.texto, { marco: !para }), js: false } : limpio;
+  };
+
+  // Consultron beside a summary open in a reader (consultron.js): it answers with that summary alone. `trozos`: how to
+  // get its text, in pieces, the first time it is asked. Closing the reader closes it too.
+  const botonConsultron = (r, trozos) => {
+    const CN = window.UTN_CONSULTRON;
+    if (!CN) return null;
+    // Short, so the reader's buttons stay in one row on a phone; the full name is for screen readers.
+    const b = el('button', 'b-sec b-chico', 'Consultron');
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Preguntarle a Consultron');
+    b.setAttribute('aria-expanded', 'false');
+    let guardados = null;
+    const f = {
+      clave: `banco:${r.id}`,
+      titulo: `«${r.titulo}»`,
+      trozos: async () => (guardados ||= await trozos()),
+      ayuda: 'Preguntale lo que no te quedó claro. Contesta con lo que dice este resumen.',
+    };
+    b.addEventListener('click', () => (CN.abierto(f) ? CN.cerrar() : CN.abrir(f, b)));
+    return { b, soltar: () => CN.abierto(f) && CN.cerrar() };
+  };
+  const trozosDeHtml = (html) => async () => {
+    const CN = window.UTN_CONSULTRON;
+    // DOMParser runs and loads nothing: it is only read.
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    return CN.cortar(CN.textoDe(doc.body)).map((texto) => ({ texto }));
   };
 
   // An uploaded HTML only ever lives inside an iframe with no permissions at all, not even its own origin.
@@ -944,9 +990,12 @@
     let soltar = null;
     // While it loads the button stays focusable (a disabled one drops the keyboard focus) and ignores presses.
     let cargando = false;
+    let consultron = null;
     const cerrar = () => {
       soltar?.();
       soltar = null;
+      consultron?.soltar();
+      consultron = null;
       abierto?.remove();
       abierto = null;
       b.setAttribute('aria-expanded', 'false');
@@ -976,6 +1025,7 @@
         decir(estado, S.mensaje(res, { 404: YA_NO }), true);
         return;
       }
+      leido(r.id);
       decir(estado, '');
       const { caja, cerrar: bCerrar, marco } = lector(r);
       if (res.js) soltar = conSusScripts(marco, res.texto, `Resumen: ${r.titulo}`);
@@ -985,7 +1035,8 @@
         b.focus();
       });
       const botones = el('div', 'ba-lector-botones');
-      botones.append(botonCompleta(caja, 'el resumen'), bCerrar);
+      consultron = botonConsultron(r, trozosDeHtml(res.texto));
+      botones.append(...(consultron ? [consultron.b] : []), botonCompleta(caja, 'el resumen'), bCerrar);
       caja.append(marco, botones);
       espera.replaceWith(caja);
       abierto = caja;
@@ -993,6 +1044,284 @@
       b.textContent = 'Cerrar lectura';
       b.setAttribute('aria-label', `Cerrar lectura de ${r.titulo}`);
       caja.scrollIntoView({ block: 'nearest' });
+    });
+    return { b, estado };
+  };
+  // A PDF is read here, drawn by pdf.js (asked for only now, from this site): never in the browser's own viewer, and
+  // nothing the file carries runs. Each page is drawn as it comes near the view and let go when it is far, so a long PDF
+  // doesn't fill the memory. Its text goes over the drawing, invisible, to select, copy and for a screen reader.
+  const PDFJS = new URL('pdfjs-6.5.438/', document.currentScript?.src || location.href).href;
+  let pdfjsListo = null;
+  const cargarPdfjs = () => {
+    pdfjsListo ||= import(`${PDFJS}pdf.min.mjs`).then((m) => {
+      m.GlobalWorkerOptions.workerSrc = `${PDFJS}pdf.worker.min.mjs`;
+      return m;
+    });
+    pdfjsListo.catch(() => {
+      pdfjsListo = null;
+    });
+    return pdfjsListo;
+  };
+  // The zoom goes by steps of the width that fits; 1 is the width of the reader.
+  const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
+  const ANCHO_LEGIBLE = 900;
+  const lectorPdf = (r, pdfjs, pdf, tamanos, tarea) => {
+    const caja = el('div', 'ba-lector ba-pdf');
+    const barra = el('div', 'ba-pdf-barra');
+    const cuenta = el('p', 'ba-pdf-pagina');
+    const menos = el('button', 'b-sec b-chico ba-pdf-zoom', '−');
+    const mas = el('button', 'b-sec b-chico ba-pdf-zoom', '+');
+    menos.type = 'button';
+    mas.type = 'button';
+    menos.setAttribute('aria-label', 'Achicar');
+    mas.setAttribute('aria-label', 'Agrandar');
+    const nivel = el('span', 'ba-pdf-nivel');
+    nivel.setAttribute('aria-live', 'polite');
+    const zoom = con('div', 'ba-pdf-zooms', menos, nivel, mas);
+    zoom.setAttribute('role', 'group');
+    zoom.setAttribute('aria-label', 'Tamaño');
+    barra.append(cuenta, zoom);
+    const hojas = el('div', 'ba-pdf-hojas');
+    hojas.tabIndex = 0;
+    hojas.setAttribute('role', 'region');
+    hojas.setAttribute('aria-label', `PDF: ${r.titulo}`);
+    const cerrar = el('button', 'b-sec b-chico', 'Cerrar');
+    cerrar.type = 'button';
+    const botones = el('div', 'ba-lector-botones');
+    caja.append(barra, hojas, botones);
+
+    const total = pdf.numPages;
+    let paso = ZOOMS.indexOf(1);
+    let escala = 1;
+    const paginas = tamanos.map(([w, h], i) => {
+      const d = el('div', 'ba-pdf-hoja');
+      d.dataset.n = String(i + 1);
+      d.setAttribute('role', 'group');
+      d.setAttribute('aria-label', `Página ${i + 1} de ${total}`);
+      hojas.append(d);
+      return { d, w, h, dibujo: null, vez: 0 };
+    });
+    const soltar = (p) => {
+      p.vez += 1;
+      p.dibujo?.cancel?.();
+      p.dibujo = null;
+      p.d.replaceChildren();
+      delete p.d.dataset.lista;
+    };
+    const dibujar = async (p, n) => {
+      if (p.dibujo || p.d.dataset.lista) return;
+      const vez = ++p.vez;
+      const pagina = await pdf.getPage(n);
+      if (vez !== p.vez) return;
+      const vista = pagina.getViewport({ scale: escala });
+      // Sharp on a dense screen, without a canvas the browser refuses (about 16 million pixels).
+      const densidad = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(16e6 / (vista.width * vista.height)));
+      const lienzo = document.createElement('canvas');
+      lienzo.width = Math.floor(vista.width * densidad);
+      lienzo.height = Math.floor(vista.height * densidad);
+      lienzo.setAttribute('aria-hidden', 'true');
+      const texto = el('div', 'textLayer');
+      p.dibujo = pagina.render({ canvas: lienzo, viewport: vista, transform: densidad === 1 ? null : [densidad, 0, 0, densidad, 0, 0] });
+      try {
+        await p.dibujo.promise;
+      } catch {
+        return;
+      }
+      if (vez !== p.vez) return;
+      p.dibujo = null;
+      p.d.replaceChildren(lienzo, texto);
+      p.d.dataset.lista = '1';
+      try {
+        await new pdfjs.TextLayer({ textContentSource: pagina.streamTextContent(), container: texto, viewport: vista }).render();
+      } catch {
+        /* Without its text, the page still reads. */
+      }
+    };
+    const cerca = new IntersectionObserver((vistas) => {
+      for (const v of vistas) {
+        const n = Number(v.target.dataset.n);
+        if (v.isIntersecting) dibujar(paginas[n - 1], n);
+        else soltar(paginas[n - 1]);
+      }
+    }, { root: hojas, rootMargin: '150% 0px' });
+
+    // The page being read: the one under the top third of the view.
+    const actual = () => {
+      const marca = hojas.scrollTop + hojas.clientHeight / 3;
+      let n = 1;
+      for (const p of paginas) if (p.d.offsetTop <= marca) n = Number(p.d.dataset.n);
+      return n;
+    };
+    const pintarCuenta = () => {
+      const t = `Página ${actual()} de ${total}`;
+      if (cuenta.textContent !== t) cuenta.textContent = t;
+    };
+    // The width that fits, up to a size that reads well on a wide screen; in full screen, all of it.
+    const anchoUtil = () => {
+      const libre = hojas.clientWidth - 24;
+      const completa = document.fullscreenElement === caja || caja.classList.contains('ba-completa');
+      return Math.max(120, completa ? libre : Math.min(libre, ANCHO_LEGIBLE));
+    };
+    let anchoVisto = 0;
+    const acomodar = (mantener = true) => {
+      const ancho = anchoUtil();
+      const n = mantener ? actual() : 1;
+      const dentro = mantener ? hojas.scrollTop - paginas[n - 1].d.offsetTop : 0;
+      const antes = escala;
+      escala = (ancho / Math.max(...paginas.map((p) => p.w))) * ZOOMS[paso];
+      for (const p of paginas) {
+        p.d.style.width = `${Math.floor(p.w * escala)}px`;
+        p.d.style.height = `${Math.floor(p.h * escala)}px`;
+        p.d.style.setProperty('--total-scale-factor', String(escala));
+        soltar(p);
+      }
+      // The same place of the same page stays at the top.
+      hojas.scrollTop = paginas[n - 1].d.offsetTop + dentro * (escala / antes);
+      // Drawn again: the observer only speaks when something enters or leaves.
+      cerca.disconnect();
+      paginas.forEach((p) => cerca.observe(p.d));
+      nivel.textContent = `${Math.round(ZOOMS[paso] * 100)} %`;
+      menos.setAttribute('aria-disabled', String(paso === 0));
+      mas.setAttribute('aria-disabled', String(paso === ZOOMS.length - 1));
+      pintarCuenta();
+      // Measured last: the scroll bar that the new height brings is already in it, so it does not lay out again.
+      anchoVisto = hojas.clientWidth;
+    };
+    const cambiarZoom = (d) => {
+      const nuevo = Math.min(ZOOMS.length - 1, Math.max(0, paso + d));
+      if (nuevo === paso) return;
+      paso = nuevo;
+      acomodar();
+    };
+    menos.addEventListener('click', () => cambiarZoom(-1));
+    mas.addEventListener('click', () => cambiarZoom(1));
+    hojas.addEventListener('scroll', pintarCuenta, { passive: true });
+    // Full screen or a turned phone change the width: the pages follow it.
+    const medida = new ResizeObserver(() => {
+      if (hojas.clientWidth && hojas.clientWidth !== anchoVisto) acomodar();
+    });
+    medida.observe(hojas);
+    const listo = () => {
+      acomodar(false);
+    };
+    // The text of each page, for Consultron: page by page, so it says where it took it from.
+    // Eight pages at a time, so a long PDF does not stall the tab; up to 300 pages (a book is not read whole).
+    const trozosDelPdf = async () => {
+      const CN = window.UTN_CONSULTRON;
+      const hasta = Math.min(paginas.length, 300);
+      const trozos = [];
+      for (let desde = 0; desde < hasta; desde += 8) {
+        const lote = await Promise.all(Array.from({ length: Math.min(8, hasta - desde) }, async (_, k) => {
+          const c = await (await pdf.getPage(desde + k + 1)).getTextContent();
+          return c.items.map((it) => `${it.str ?? ''}${it.hasEOL ? '\n' : ''}`).join('');
+        }));
+        lote.forEach((t, k) => CN.cortar(t).forEach((texto) => trozos.push({ texto, donde: `Página ${desde + k + 1}` })));
+      }
+      return trozos;
+    };
+    const destruir = () => {
+      cerca.disconnect();
+      medida.disconnect();
+      paginas.forEach(soltar);
+      // Lets go of the file and its worker.
+      tarea.destroy().catch(() => {});
+    };
+    return { caja, cerrar, botones, listo, destruir, trozosDelPdf };
+  };
+  const ERRORES_PDF = {
+    clave: 'Este PDF tiene contraseña. Bajalo para abrirlo.',
+    roto: 'No se pudo mostrar este PDF. Bajalo para abrirlo.',
+    lector: 'No se pudo abrir el lector. Revisá tu conexión y probá de nuevo.',
+  };
+  const abrirPdf = async (r) => {
+    let pdfjs;
+    try {
+      pdfjs = await cargarPdfjs();
+    } catch {
+      return { ok: false, mensaje: ERRORES_PDF.lector };
+    }
+    const res = await S.pedirBytes('ver', { id: r.id, ...lectura(r.id) });
+    if (!res.ok) return { ok: false, mensaje: S.mensaje(res, { 404: YA_NO }) };
+    leido(r.id);
+    let tarea = null;
+    try {
+      tarea = pdfjs.getDocument({
+        data: res.bytes,
+        isEvalSupported: false,
+        verbosity: pdfjs.VerbosityLevel.ERRORS,
+        wasmUrl: `${PDFJS}wasm/`,
+        cMapUrl: `${PDFJS}cmaps/`,
+        cMapPacked: true,
+        standardFontDataUrl: `${PDFJS}standard_fonts/`,
+        iccUrl: `${PDFJS}iccs/`,
+      });
+      const pdf = await tarea.promise;
+      // Every page's size first, so the whole length is there before anything is drawn and nothing jumps.
+      const tamanos = await Promise.all(Array.from({ length: pdf.numPages }, async (_, i) => {
+        const v = (await pdf.getPage(i + 1)).getViewport({ scale: 1 });
+        return [v.width, v.height];
+      }));
+      return { ok: true, pdfjs, pdf, tamanos, tarea };
+    } catch (e) {
+      tarea?.destroy().catch(() => {});
+      return { ok: false, mensaje: e?.name === 'PasswordException' ? ERRORES_PDF.clave : ERRORES_PDF.roto };
+    }
+  };
+  const botonLeerPdf = (r, li) => {
+    const b = el('button', 'b-pri ba-bajar', 'Leer');
+    b.type = 'button';
+    b.setAttribute('aria-label', `Leer ${r.titulo}`);
+    b.setAttribute('aria-expanded', 'false');
+    const estado = estadoNuevo();
+    let abierto = null;
+    let cargando = false;
+    let consultron = null;
+    const cerrar = () => {
+      consultron?.soltar();
+      consultron = null;
+      abierto?.destruir();
+      abierto?.caja.remove();
+      abierto = null;
+      b.setAttribute('aria-expanded', 'false');
+      b.textContent = 'Leer';
+      b.setAttribute('aria-label', `Leer ${r.titulo}`);
+    };
+    b.addEventListener('click', async () => {
+      if (cargando) return;
+      if (abierto) {
+        cerrar();
+        return;
+      }
+      decir(estado, '');
+      estado.append(oculto('Cargando el resumen.'));
+      cargando = true;
+      b.setAttribute('aria-disabled', 'true');
+      const espera = con('div', 'ba-lector', esq('', 'esq-bloque ba-esq-marco'), esq('4.3rem', 'esq-boton esq-chico'));
+      [...espera.children].forEach((x) => x.setAttribute('aria-hidden', 'true'));
+      espera.setAttribute('aria-busy', 'true');
+      li.querySelector('.ba-abierto').append(espera);
+      const res = await abrirPdf(r);
+      cargando = false;
+      b.removeAttribute('aria-disabled');
+      if (!res.ok) {
+        espera.remove();
+        decir(estado, res.mensaje, true);
+        return;
+      }
+      decir(estado, '');
+      abierto = lectorPdf(r, res.pdfjs, res.pdf, res.tamanos, res.tarea);
+      abierto.cerrar.addEventListener('click', () => {
+        cerrar();
+        b.focus();
+      });
+      consultron = botonConsultron(r, abierto.trozosDelPdf);
+      abierto.botones.append(...(consultron ? [consultron.b] : []), botonCompleta(abierto.caja, 'el resumen'), abierto.cerrar);
+      espera.replaceWith(abierto.caja);
+      abierto.listo();
+      b.setAttribute('aria-expanded', 'true');
+      b.textContent = 'Cerrar lectura';
+      b.setAttribute('aria-label', `Cerrar lectura de ${r.titulo}`);
+      abierto.caja.scrollIntoView({ block: 'nearest' });
     });
     return { b, estado };
   };
@@ -1213,7 +1542,8 @@
       espera.setAttribute('aria-busy', 'true');
       poner(espera);
       verInicio(espera);
-      const res = await S.pedir('vista', { datos: { id: r.id } });
+      const res = await S.pedir('vista', { datos: { id: r.id, ...lectura(r.id) } });
+      if (res.ok) leido(r.id);
       // Closed while it was on its way.
       if (esta !== vuelta) return;
       if (!res.ok || typeof res.datos?.texto !== 'string') {
@@ -1255,8 +1585,8 @@
       x.append(trazo(icono), el('span', '', n.toLocaleString('es-AR')), el('span', 'ba-oculto', ` ${n === 1 ? uno : varios}`));
       return x;
     };
-    // Only what can be read in the page counts views: an HTML, and the preview of a Word or a PowerPoint.
-    if (['html', 'docx', 'pptx'].includes(formatoDe(r.tipo))) caja.append(cifra(OJO, Math.max(0, Number(r.lecturas) || 0), 'visualización', 'visualizaciones'));
+    // Only what can be read in the page counts views: an HTML, a PDF, and the preview of a Word or a PowerPoint.
+    if (['html', 'pdf', 'docx', 'pptx'].includes(formatoDe(r.tipo))) caja.append(cifra(OJO, Math.max(0, Number(r.lecturas) || 0), 'visualización', 'visualizaciones'));
     caja.append(cifra(ABAJO, Math.max(0, Number(r.descargas) || 0), 'descarga', 'descargas'));
     return caja;
   };
@@ -1607,7 +1937,13 @@
       abrir.addEventListener('click', () => avisar(AVISO_GOOGLE));
       principal.push(abrir);
     } else {
-      const bajar = el('a', 'b-pri ba-bajar', 'Bajar');
+      // A PDF is read here first; it is still downloaded beside it.
+      if (formato === 'pdf') {
+        const leer = botonLeerPdf(r, li);
+        principal.push(leer.b);
+        avisos.append(leer.estado);
+      }
+      const bajar = el('a', formato === 'pdf' ? 'b-sec ba-bajar' : 'b-pri ba-bajar', 'Bajar');
       bajar.href = S.url('bajar', { id: r.id });
       bajar.setAttribute('aria-label', `Bajar ${r.titulo}${peso(r.bytes) ? `, ${peso(r.bytes)}` : ''}`);
       bajar.rel = 'nofollow';
@@ -1893,7 +2229,17 @@
     falla.hidden = true;
     // A search cleared while this load was on its way: the list is painted again here, with the new summaries.
     if (alDia || !buscado) aplicar();
-    if (location.hash.startsWith('#r-')) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' });
+    if (location.hash.startsWith('#r-')) {
+      const tarjeta = document.getElementById(location.hash.slice(1));
+      tarjeta?.scrollIntoView({ block: 'start' });
+      // From a comment notice of the bell (029): its comments open too, once.
+      if (new URLSearchParams(location.search).has('comentarios')) {
+        tarjeta?.querySelector('.ba-com-b[aria-expanded="false"]')?.click();
+        const u = new URL(location.href);
+        u.searchParams.delete('comentarios');
+        history.replaceState(history.state, '', u.href);
+      }
+    }
     pintarPropios();
   }
   // Three sheets fill the screen, so whatever is below the list is already out of sight when the summaries arrive.
@@ -2269,6 +2615,15 @@
       if (sinTemas) decirSalida(publicado ? 'Tu resumen ya está publicado, sin las etiquetas. El banco todavía no las guarda.' : 'Recibimos tu resumen, sin las etiquetas, porque el banco todavía no las guarda. Aparece cuando lo revisemos.');
       else decirSalida(publicado ? 'Tu resumen ya está en el banco.' : 'Recibimos tu resumen. Aparece en el banco cuando lo revisemos.');
       const mis = el('a', '', 'Seguilo en Mis resúmenes.');
+      mis.href = 'mis-resumenes.html';
+      salida.append(' ', mis);
+      salida.focus();
+      return;
+    }
+    // The same summary again within a day (028): nothing went up a second time.
+    if (r.error === 'repetido') {
+      decirSalida('Este resumen ya lo subiste.');
+      const mis = el('a', '', 'Está en Mis resúmenes.');
       mis.href = 'mis-resumenes.html';
       salida.append(' ', mis);
       salida.focus();

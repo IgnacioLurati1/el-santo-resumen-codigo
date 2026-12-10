@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { armarSinInternet } from './sin-internet.mjs';
 
@@ -65,6 +66,21 @@ if (fs.existsSync(generador)) (await import(pathToFileURL(generador).href)).gene
 // Reading without internet: what each subject needs, and the service worker that answers from it (scope /utn/).
 armarSinInternet(salida, materias);
 fs.copyFileSync(path.join(aqui, 'plantilla', 'sw.js'), path.join(salida, 'sw.js'));
+
+// The bank's own PDF reader (banco.js): pdf.js, asked for only when a PDF is opened. The version goes in the folder's
+// name, so a browser never mixes a cached file of the last one. Besides the two scripts, what it needs to draw any page:
+// the decoders of scanned pages, the standard fonts, the maps of Asian text and the colour profiles.
+const pdfjs = path.dirname(path.dirname(createRequire(import.meta.url).resolve('pdfjs-dist/build/pdf.min.mjs')));
+const VERSION_PDFJS = JSON.parse(fs.readFileSync(path.join(pdfjs, 'package.json'), 'utf8')).version;
+const destinoPdfjs = path.join(salida, '_', `pdfjs-${VERSION_PDFJS}`);
+fs.mkdirSync(destinoPdfjs, { recursive: true });
+for (const f of ['pdf.min.mjs', 'pdf.worker.min.mjs']) fs.copyFileSync(path.join(pdfjs, 'build', f), path.join(destinoPdfjs, f));
+for (const d of ['wasm', 'standard_fonts', 'cmaps', 'iccs']) fs.cpSync(path.join(pdfjs, d), path.join(destinoPdfjs, d), { recursive: true });
+fs.copyFileSync(path.join(pdfjs, 'LICENSE'), path.join(destinoPdfjs, 'LICENSE'));
+if (!fs.readFileSync(path.join(aqui, 'plantilla', 'banco.js'), 'utf8').includes(`'pdfjs-${VERSION_PDFJS}/'`)) {
+  console.error(`banco.js pide otra versión de pdf.js que la instalada (${VERSION_PDFJS}): cambiá PDFJS en banco.js.`);
+  process.exit(1);
+}
 
 const todas = paginas(salida);
 

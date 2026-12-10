@@ -55,8 +55,12 @@
     else if (creado) partes.push(`Subido el ${creado}.`);
     return partes.join(' ');
   };
+  // Views only where the bank can read it in the page (as its cards do). An older service sends no `lecturas`: then the
+  // number stays out instead of showing 0.
+  const SE_LEEN = ['html', 'pdf', 'docx', 'pptx'];
   const numerosDe = (r) => [
     cuantos(Number(r.me_gusta) || 0, 'me gusta', 'me gusta'),
+    ...(SE_LEEN.includes(formatoDe(r.tipo)) && r.lecturas !== undefined ? [cuantos(Number(r.lecturas) || 0, 'visualización', 'visualizaciones')] : []),
     cuantos(Number(r.descargas) || 0, 'descarga', 'descargas'),
     cuantos(Number(r.comentarios) || 0, 'comentario', 'comentarios'),
   ].join('. ') + '.';

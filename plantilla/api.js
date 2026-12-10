@@ -234,6 +234,17 @@
     }
   };
 
+  // A whole file, for what the page draws itself (a PDF in the bank's reader). Up to a minute: it can weigh 15 MB.
+  const pedirBytes = async (a, datos) => {
+    if (!BASE) return { ok: false, status: 0, bytes: null };
+    try {
+      const r = await fetch(url(a, datos), { credentials: 'omit', signal: AbortSignal.timeout(60000) });
+      return { ok: r.ok, status: r.status, bytes: r.ok ? new Uint8Array(await r.arrayBuffer()) : null };
+    } catch {
+      return { ok: false, status: 0, bytes: null };
+    }
+  };
+
   // Public answers stay in the browser cache for minutes. After a change by this person, that copy is replaced, so
   // a reload shows it. Never throws, and a failure only means the old number lasts until the cache expires.
   const refrescar = async (a, datos) => {
@@ -267,5 +278,7 @@
   const SIN_TEXTO = { filtro: 'El servicio no recibió el pedido. Probá de nuevo en un rato.' };
   const usuario = () => leerSesion()?.usuario || '';
 
-  window.UTN_SERVICIO = { hay: Boolean(BASE), url, pedir, pedirTexto, refrescar, mensaje, usuario, ingresar, salir, SIN_TEXTO, google: Boolean(GOOGLE && CLAVE && BASE), pedirGoogle, ingresarConGoogle, conEnlace };
+  // Consultron (consultron.js) asks Super CVG's function with Gemini, in this same service, beside this one.
+  const consultron = /\/utn$/.test(BASE) ? BASE.replace(/\/utn$/, '/supercvg-consultron') : '';
+  window.UTN_SERVICIO = { hay: Boolean(BASE), url, pedir, pedirTexto, pedirBytes, consultron, refrescar, mensaje, usuario, ingresar, salir, SIN_TEXTO, google: Boolean(GOOGLE && CLAVE && BASE), pedirGoogle, ingresarConGoogle, conEnlace };
 })();

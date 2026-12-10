@@ -321,9 +321,9 @@ ${estudio ? `<script src="${materia.assets}/voz.js" defer></script>
 <script src="${materia.assets}/w.js" defer></script>
 ` : ''}${conInteractivos ? `<script src="interactivos.js" defer></script>
 ` : ''}<script src="buscar.js" defer></script>
-${scriptsServicio(materia.assets, ['cuenta', ...(cuerpo.includes('<figure') ? ['diagrama'] : []), ...(cuerpo.includes('data-estrellas-materia') ? ['estrellas'] : []), ...(cuerpo.includes('data-marcas-materia') ? ['niveles'] : []), ...(reportable ? ['reportar'] : []), ...(cuerpo.includes('class="em-votos"') ? ['propuesta'] : [])])}
+${scriptsServicio(materia.assets, ['cuenta', ...(cuerpo.includes('<figure') ? ['diagrama'] : []), ...(cuerpo.includes('data-estrellas-materia') ? ['estrellas'] : []), ...(cuerpo.includes('data-marcas-materia') ? ['niveles'] : []), ...(reportable ? ['reportar'] : []), ...(cuerpo.includes('class="em-votos"') ? ['propuesta'] : []), ...(estudio ? ['consultron'] : [])])}
 </head>
-<body data-materia="${materia.slug}" data-pagina="${pagina}">
+<body data-materia="${materia.slug}" data-pagina="${pagina}"${estudio ? ' data-con-consultron' : ''}>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
 ${banda}
 <header class="barra">

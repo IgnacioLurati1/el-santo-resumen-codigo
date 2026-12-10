@@ -37,7 +37,7 @@ const MIN_HOJAS = 14;
 const PASO = 0.0635;
 const VUELTAS = Math.floor((ALTO - 0.08) / PASO);
 const ELEVACION = { libro: 72, pagina: 80 };
-// A press that moves more than UMBRAL px is not a tap. Pages turn only with the arrows.
+// A press that moves more than UMBRAL px is not a tap. Pages turn with the arrows or a tap on a page, never dragging.
 const UMBRAL = 12;
 // Where the pen lies, its turn around y and how much it rises under the mouse (5 mm).
 export const BIROME = { x: 1.0, z: 1.76, giro: 0.1, alza: 0.05 };
@@ -280,6 +280,19 @@ export async function armar(caja, fuente, avisar, { alBirome } = {}) {
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     rayo.setFromCamera(ndc, camara);
     return rayo.intersectObject(todo, true).length > 0;
+  };
+  // A page of the open book under the pointer: -1 on the left half of what is on screen (the left page of the spread, or
+  // the left half of the page on a phone), 1 on the right half, 0 off the book or while writing.
+  const tocaHoja = (e) => {
+    if (Math.round(destino) < 1 || escribiendo || bloqueado) return 0;
+    const r = lienzo.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    rayo.setFromCamera(ndc, camara);
+    const toque = rayo.intersectObject(todo, true).find((t) => t.object !== sombra && !birome.getObjectById(t.object.id));
+    if (!toque) return 0;
+    const x = todo.worldToLocal(toque.point.clone()).x;
+    const centro = angosta() ? (ladoFoco === 'izq' && Math.round(destino) > 1 ? -1 : 1) * (TAPA.x0 + TAPA.ancho / 2) : 0;
+    return x < centro ? -1 : 1;
   };
   const ponerSobre = (s) => {
     if (s === sobre) return;
@@ -597,7 +610,7 @@ export async function armar(caja, fuente, avisar, { alBirome } = {}) {
     else aPagina(paginaFoco() + dir);
   }
 
-  // A tap opens the book or the pen's panel. Dragging does nothing: pages turn only with the arrows.
+  // A tap opens the book, the pen's panel or turns the page toward the side tapped. Dragging does nothing.
   let arrastre = null;
   lienzo.addEventListener('pointerdown', (e) => {
     if (arrastre || bloqueado || e.button !== 0) return;
@@ -613,7 +626,7 @@ export async function armar(caja, fuente, avisar, { alBirome } = {}) {
     if (!a) {
       if (e.pointerType === 'mouse') {
         ponerSobre(tocaBirome(e));
-        lienzo.classList.toggle('sl-sobre-libro', !sobre && tocaLibro(e));
+        lienzo.classList.toggle('sl-sobre-libro', !sobre && (tocaLibro(e) || tocaHoja(e) !== 0));
       }
       return;
     }
@@ -630,11 +643,14 @@ export async function armar(caja, fuente, avisar, { alBirome } = {}) {
     if (!a || a.id !== e.pointerId) return;
     arrastre = null;
     if (a.movido || cancelar || e.type !== 'pointerup') return;
-    // A tap on the pen: the writing panel. On the book: open it.
+    // A tap on the pen: the writing panel. On the closed book: open it. On a page: the next one toward that side.
     if (a.birome && tocaBirome(e)) alBirome?.();
     else if (tocaLibro(e)) {
       lienzo.classList.remove('sl-sobre-libro');
       abrirLibro();
+    } else {
+      const dir = tocaHoja(e);
+      if (dir) paso(dir);
     }
   }
   lienzo.addEventListener('pointerup', (e) => soltar(e));
